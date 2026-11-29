@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ahmed-assem.github.io/azure-devops-mcp/sitemap.xml

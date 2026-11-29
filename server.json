@@ -1,0 +1,51 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Ahmed-Assem/azure-devops-mcp",
+  "title": "Azure DevOps MCP",
+  "description": "MCP server for on-premises Azure DevOps Server and TFS: repos, pull requests, work items, and wiki.",
+  "version": "2.1.0",
+  "license": "Apache-2.0",
+  "websiteUrl": "https://ahmed-assem.github.io/azure-devops-mcp",
+  "repository": {
+    "url": "https://github.com/Ahmed-Assem/azure-devops-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "azure-devops-mcp",
+      "version": "2.1.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "DEVOPS_API_URL",
+          "description": "Full Azure DevOps Server project URL, e.g. https://server/org/project",
+          "isRequired": true
+        },
+        {
+          "name": "DEVOPS_USERNAME",
+          "description": "NTLM username, usually DOMAIN\\username"
+        },
+        {
+          "name": "DEVOPS_PASSWORD",
+          "description": "NTLM password",
+          "isSecret": true
+        },
+        {
+          "name": "DEVOPS_PAT",
+          "description": "Personal Access Token for PAT authentication",
+          "isSecret": true
+        },
+        {
+          "name": "DEVOPS_TOKEN",
+          "description": "OAuth bearer token for bearer-token authentication",
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
