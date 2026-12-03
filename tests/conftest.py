@@ -35,4 +35,6 @@ def devops_url(monkeypatch):
     monkeypatch.setattr("mcp_devops.tools.wiki_tools.devops_api_url", TEST_BASE_URL)
     monkeypatch.setattr("mcp_devops.tools.dashboard_tools.devops_api_url", TEST_BASE_URL)
     monkeypatch.setattr("mcp_devops.tools.chart_tools.devops_api_url", TEST_BASE_URL)
+    monkeypatch.setattr("mcp_devops.tools.build_tools.devops_api_url", TEST_BASE_URL)
+    monkeypatch.setattr("mcp_devops.tools.test_tools.devops_api_url", TEST_BASE_URL)
     return TEST_BASE_URL

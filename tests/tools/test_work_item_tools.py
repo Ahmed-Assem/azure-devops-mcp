@@ -26,6 +26,8 @@ from mcp_devops.tools.work_item_tools import (
     delete_work_item_comment,
     get_work_item,
     get_work_item_attachment,
+    get_work_item_history,
+    get_work_item_relations,
     get_work_item_type,
     list_work_item_comments,
     undelete_work_item,
@@ -58,6 +60,8 @@ from tests.mocks.work_items import (
 # Unwrap @mcp.tool() FunctionTool wrappers
 get_work_item = get_work_item.fn
 get_work_item_attachment = get_work_item_attachment.fn
+get_work_item_relations = get_work_item_relations.fn
+get_work_item_history = get_work_item_history.fn
 get_work_item_type = get_work_item_type.fn
 create_work_item = create_work_item.fn
 update_work_item = update_work_item.fn
@@ -1002,3 +1006,119 @@ class TestDeleteWorkItemComment:
         url = rsps_lib.calls[0].request.url
         assert "workItems/42/comments/5" in url
         assert result == {"deleted": True, "work_item_id": 42, "comment_id": 5}
+
+
+# ---------------------------------------------------------------------------
+# get_work_item_relations
+# ---------------------------------------------------------------------------
+
+
+class TestGetWorkItemRelations:
+    @rsps_lib.activate
+    def test_returns_relations_and_links(self, devops_url, token_auth):
+        url = f"{WIT_BASE}/workitems/42?$expand=Relations&api-version=7.1"
+        rsps_lib.add(
+            rsps_lib.GET,
+            url,
+            json=WORK_ITEM_WITH_RELATIONS_RESPONSE,
+            status=200,
+        )
+
+        result = get_work_item_relations(42)
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["id"] == 42
+        assert result["relationCount"] == len(result["relations"])
+        assert any(link["type"] == "Work Item" for link in result["links"])
+
+    @rsps_lib.activate
+    def test_empty_relations(self, devops_url, token_auth):
+        url = f"{WIT_BASE}/workitems/42?$expand=Relations&api-version=7.1"
+        rsps_lib.add(rsps_lib.GET, url, json={"id": 42, "fields": {}}, status=200)
+
+        result = get_work_item_relations(42)
+
+        assert result["relationCount"] == 0
+        assert result["relations"] == []
+        assert result["links"] == []
+        assert result["attachments"] == []
+
+
+# ---------------------------------------------------------------------------
+# get_work_item_history
+# ---------------------------------------------------------------------------
+
+
+_HISTORY_RESPONSE = {
+    "value": [
+        {
+            "rev": 1,
+            "id": 42,
+            "fields": {
+                "System.State": "New",
+                "System.Title": "First",
+                "System.ChangedBy": {"displayName": "Alice", "uniqueName": "a@x"},
+                "System.ChangedDate": "t1",
+                "System.NotTracked": "ignored",
+            },
+        },
+        {
+            "rev": 2,
+            "id": 42,
+            "fields": {
+                "System.State": "Active",
+                "System.ChangedBy": {"displayName": "Bob", "uniqueName": "b@x"},
+                "System.ChangedDate": "t2",
+            },
+        },
+    ]
+}
+
+
+class TestGetWorkItemHistory:
+    @rsps_lib.activate
+    def test_builds_url_and_sorts_newest_first(self, devops_url, token_auth):
+        url = f"{WIT_BASE}/workItems/42/revisions?$top=50&$skip=0&$expand=All&api-version=7.1"
+        rsps_lib.add(rsps_lib.GET, url, json=_HISTORY_RESPONSE, status=200)
+
+        result = get_work_item_history(42)
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["count"] == 2
+        assert result["revisions"][0]["revision"] == 2
+        assert result["revisions"][1]["revision"] == 1
+
+    @rsps_lib.activate
+    def test_only_tracked_fields_are_kept(self, devops_url, token_auth):
+        rsps_lib.add(
+            rsps_lib.GET,
+            f"{WIT_BASE}/workItems/42/revisions?$top=50&$skip=0&$expand=All&api-version=7.1",
+            json=_HISTORY_RESPONSE,
+            status=200,
+        )
+
+        result = get_work_item_history(42)
+
+        rev1 = result["revisions"][-1]
+        assert "System.NotTracked" not in rev1["fields"]
+        assert rev1["fields"]["System.State"] == "New"
+        assert rev1["changedBy"]["displayName"] == "Alice"
+
+    @rsps_lib.activate
+    def test_custom_paging(self, devops_url, token_auth):
+        url = f"{WIT_BASE}/workItems/42/revisions?$top=10&$skip=5&$expand=All&api-version=7.1"
+        rsps_lib.add(rsps_lib.GET, url, json={"value": []}, status=200)
+
+        result = get_work_item_history(42, top=10, skip=5)
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["top"] == 10
+        assert result["skip"] == 5
+
+    def test_rejects_non_positive_top(self):
+        with pytest.raises(ValueError, match="top must be greater than 0"):
+            get_work_item_history(42, top=0)
+
+    def test_rejects_negative_skip(self):
+        with pytest.raises(ValueError, match="skip must be zero or greater"):
+            get_work_item_history(42, skip=-1)

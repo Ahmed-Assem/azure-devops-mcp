@@ -15,8 +15,13 @@ from mcp_devops.tools.pull_request_tools import (
     create_pull_request_comment,
     delete_pull_request_comment,
     get_pull_request,
+    get_pull_request_changes,
+    link_work_item_to_pull_request,
+    list_pull_request_reviewers,
+    list_pull_request_statuses,
     list_pull_request_thread_comments,
     list_pull_request_threads,
+    list_pull_requests,
     reply_pull_request_comment,
     update_pull_request_comment,
     update_pull_request_thread,
@@ -45,6 +50,11 @@ update_pull_request_thread = update_pull_request_thread.fn
 update_pull_request_comment = update_pull_request_comment.fn
 delete_pull_request_comment = delete_pull_request_comment.fn
 write_pull_request = write_pull_request.fn
+list_pull_requests = list_pull_requests.fn
+list_pull_request_reviewers = list_pull_request_reviewers.fn
+list_pull_request_statuses = list_pull_request_statuses.fn
+get_pull_request_changes = get_pull_request_changes.fn
+link_work_item_to_pull_request = link_work_item_to_pull_request.fn
 
 BASE_URL = "https://devops.example.com/org/project"
 REPO = "MyRepo"
@@ -962,3 +972,209 @@ class TestDeletePullRequestComment:
         result = delete_pull_request_comment(REPO, PR_ID, THREAD_ID, COMMENT_ID)
 
         assert result is None
+
+
+# ---------------------------------------------------------------------------
+# list_pull_requests
+# ---------------------------------------------------------------------------
+
+
+_PR_ROW = {
+    "pullRequestId": 42,
+    "codeReviewId": 500,
+    "status": "active",
+    "creationDate": "t",
+    "title": "PR",
+    "description": "d",
+    "sourceRefName": "refs/heads/feature",
+    "targetRefName": "refs/heads/main",
+    "isDraft": False,
+    "repository": {"name": REPO, "project": {"name": "Project"}},
+    "createdBy": {"displayName": "Alice", "uniqueName": "alice@example.com"},
+}
+
+
+class TestListPullRequests:
+    @rsps_lib.activate
+    def test_default_active_filter(self, devops_url, token_auth):
+        url = (
+            f"{BASE_URL}/_apis/git/repositories/{REPO}/pullRequests"
+            "?searchCriteria.status=Active&$top=25&$skip=0&api-version=7.1"
+        )
+        rsps_lib.add(rsps_lib.GET, url, json={"value": [_PR_ROW]}, status=200)
+
+        result = list_pull_requests(REPO)
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["count"] == 1
+        assert result["value"][0]["prId"] == 42
+        assert result["value"][0]["repository"] == REPO
+
+    @rsps_lib.activate
+    def test_all_filters(self, devops_url, token_auth):
+        url = (
+            f"{BASE_URL}/_apis/git/repositories/{REPO}/pullRequests"
+            "?searchCriteria.status=Completed"
+            "&searchCriteria.sourceRefName=refs/heads/feature"
+            "&searchCriteria.targetRefName=refs/heads/main"
+            "&searchCriteria.creatorId=c1&searchCriteria.reviewerId=r1"
+            "&$top=10&$skip=5&api-version=7.1"
+        )
+        rsps_lib.add(rsps_lib.GET, url, json={"value": []}, status=200)
+
+        result = list_pull_requests(
+            REPO,
+            status="Completed",
+            source_ref_name="refs/heads/feature",
+            target_ref_name="refs/heads/main",
+            creator_id="c1",
+            reviewer_id="r1",
+            top=10,
+            skip=5,
+        )
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["count"] == 0
+
+    def test_rejects_non_positive_top(self):
+        with pytest.raises(ValueError, match="top must be greater than 0"):
+            list_pull_requests(REPO, top=0)
+
+
+# ---------------------------------------------------------------------------
+# list_pull_request_reviewers
+# ---------------------------------------------------------------------------
+
+
+class TestListPullRequestReviewers:
+    @rsps_lib.activate
+    def test_maps_reviewers(self, devops_url, token_auth):
+        url = f"{BASE_URL}/_apis/git/repositories/{REPO}/pullRequests/{PR_ID}/reviewers?api-version=7.1"
+        rsps_lib.add(
+            rsps_lib.GET,
+            url,
+            json={
+                "value": [
+                    {
+                        "id": "r1",
+                        "displayName": "Alice",
+                        "uniqueName": "a@x",
+                        "vote": 10,
+                        "isRequired": True,
+                        "hasDeclined": False,
+                        "isFlagged": False,
+                    }
+                ]
+            },
+            status=200,
+        )
+
+        result = list_pull_request_reviewers(REPO, PR_ID)
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["count"] == 1
+        assert result["reviewers"][0]["vote"] == 10
+        assert result["reviewers"][0]["isRequired"] is True
+
+
+# ---------------------------------------------------------------------------
+# list_pull_request_statuses
+# ---------------------------------------------------------------------------
+
+
+class TestListPullRequestStatuses:
+    @rsps_lib.activate
+    def test_maps_statuses(self, devops_url, token_auth):
+        url = f"{BASE_URL}/_apis/git/repositories/{REPO}/pullRequests/{PR_ID}/statuses?api-version=7.1"
+        rsps_lib.add(
+            rsps_lib.GET,
+            url,
+            json={
+                "value": [
+                    {
+                        "id": 1,
+                        "state": "succeeded",
+                        "description": "CI passed",
+                        "context": {"name": "ci"},
+                        "creationDate": "t1",
+                        "updatedDate": "t2",
+                    }
+                ]
+            },
+            status=200,
+        )
+
+        result = list_pull_request_statuses(REPO, PR_ID)
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["count"] == 1
+        assert result["statuses"][0]["state"] == "succeeded"
+        assert result["statuses"][0]["context"] == {"name": "ci"}
+
+
+# ---------------------------------------------------------------------------
+# get_pull_request_changes
+# ---------------------------------------------------------------------------
+
+
+class TestGetPullRequestChanges:
+    @rsps_lib.activate
+    def test_uses_merge_commits(self, devops_url, token_auth):
+        pr_url = f"{BASE_URL}/_apis/git/repositories/{REPO}/pullRequests/{PR_ID}"
+        diff_url = (
+            f"{BASE_URL}/_apis/git/repositories/{REPO}/diffs/commits"
+            "?baseVersion=base1&baseVersionType=commit"
+            "&targetVersion=targ1&targetVersionType=commit&api-version=7.1"
+        )
+        rsps_lib.add(
+            rsps_lib.GET,
+            pr_url,
+            json={
+                "lastMergeTargetCommit": {"commitId": "base1"},
+                "lastMergeSourceCommit": {"commitId": "targ1"},
+            },
+            status=200,
+        )
+        rsps_lib.add(
+            rsps_lib.GET,
+            diff_url,
+            json={"changeCounts": {"Edit": 1}, "changes": [{"item": {"path": "/a"}, "changeType": "edit"}]},
+            status=200,
+        )
+
+        result = get_pull_request_changes(REPO, PR_ID)
+
+        assert result["pullRequestId"] == PR_ID
+        assert result["baseCommit"] == "base1"
+        assert result["targetCommit"] == "targ1"
+        assert result["changes"][0]["path"] == "/a"
+
+    @rsps_lib.activate
+    def test_errors_when_commits_missing(self, devops_url, token_auth):
+        pr_url = f"{BASE_URL}/_apis/git/repositories/{REPO}/pullRequests/{PR_ID}"
+        rsps_lib.add(rsps_lib.GET, pr_url, json={}, status=200)
+
+        result = get_pull_request_changes(REPO, PR_ID)
+
+        assert "error" in result
+
+
+# ---------------------------------------------------------------------------
+# link_work_item_to_pull_request
+# ---------------------------------------------------------------------------
+
+
+class TestLinkWorkItemToPullRequest:
+    @rsps_lib.activate
+    def test_patches_artifact_link(self, devops_url, token_auth):
+        url = f"{BASE_URL}/_apis/wit/workitems/42?api-version=7.1"
+        rsps_lib.add(rsps_lib.PATCH, url, json={"id": 42}, status=200)
+
+        link_work_item_to_pull_request(42, 99, project_id="proj", repository_id="repo")
+
+        assert rsps_lib.calls[0].request.method == "PATCH"
+        body = json.loads(rsps_lib.calls[0].request.body)
+        assert body[0]["path"] == "/relations/-"
+        assert body[0]["value"]["rel"] == "ArtifactLink"
+        assert body[0]["value"]["url"] == "vstfs:///Git/PullRequestId/proj%2Frepo%2F99"
+        assert body[0]["value"]["attributes"]["name"] == "Pull Request"

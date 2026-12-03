@@ -303,6 +303,11 @@ For permanent installs and release notes, see [Updating](docs/getting-started.md
 | `devops_pull_request_update_thread` | Update the status of a comment thread | ❌ |
 | `devops_pull_request_update_comment` | Update the text of an existing comment | ❌ |
 | `devops_pull_request_delete_comment` | Delete a comment from a pull request thread | ❌ |
+| `devops_pull_request_list` | List pull requests, filtered by status, branch, creator, or reviewer | ✅ |
+| `devops_pull_request_reviewers_list` | List PR reviewers and their votes | ✅ |
+| `devops_pull_request_statuses_list` | List the CI/status checks on a pull request | ✅ |
+| `devops_pull_request_changes` | List the files changed in a pull request | ✅ |
+| `devops_pull_request_link_work_item` | Link a work item to a pull request via an artifact link | ❌ |
 
 ### Repositories
 
@@ -312,8 +317,15 @@ For permanent installs and release notes, see [Updating](docs/getting-started.md
 | `devops_repository_get` | Retrieve repository details by name or ID | ✅ |
 | `devops_repository_commit_changes` | List files changed in a specific commit | ✅ |
 | `devops_repository_diffs_commits` | Get the difference between two commits (changed file paths) | ✅ |
-| `devops_repository_item_content` | Get raw file content at a specific commit or branch | ✅ |
+| `devops_repository_item_content` | Get raw file content at a commit, branch, or tag | ✅ |
 | `devops_get_item_content_diff` | Get line-level textual diff of a file between two commits (added lines prefixed `+`, removed `-`) | ✅ |
+| `devops_repository_branches_list` | List the branches of a repository | ✅ |
+| `devops_repository_branch_get` | Get one branch's latest commit and ahead/behind stats | ✅ |
+| `devops_repository_branch_create` | Create a branch from an existing branch or commit | ❌ |
+| `devops_repository_tree_get` | List files and folders under a path | ✅ |
+| `devops_repository_commit_history` | List commits, optionally scoped to a branch and/or file path (file history) | ✅ |
+| `devops_repository_commit_get` | Get details of a single commit | ✅ |
+| `devops_repository_compare_branches` | Compare two branches (or branch and commit) and list changed paths | ✅ |
 
 ### Work Items
 
@@ -333,6 +345,8 @@ For permanent installs and release notes, see [Updating](docs/getting-started.md
 | `devops_work_item_comment_add` | Add a comment to a work item | ❌ |
 | `devops_work_item_comment_update` | Update an existing comment on a work item | ❌ |
 | `devops_work_item_comment_delete` | Delete a comment from a work item | ❌ |
+| `devops_work_item_relations_get` | Return a work item's raw relations plus resolved links and attachments | ✅ |
+| `devops_work_item_history_get` | Return a work item's revision history, newest first | ✅ |
 
 ### Search
 
@@ -386,6 +400,31 @@ For permanent installs and release notes, see [Updating](docs/getting-started.md
 | `devops_chart_board_image_get` | Download a board chart image (e.g. Cumulative Flow) as PNG | ✅ |
 | `devops_chart_iteration_image_get` | Download a single-iteration chart image (e.g. Burndown) as PNG | ✅ |
 | `devops_chart_iterations_image_get` | Download a multi-iteration chart image (e.g. Velocity) as PNG | ✅ |
+
+### Builds and Pipelines
+
+| Tool | Description | Read-only |
+|---|---|:---:|
+| `devops_build_definitions_list` | List build (pipeline) definitions | ✅ |
+| `devops_build_queue` | Queue (start) a build for a definition | ❌ |
+| `devops_build_get` | Get a build by ID, including status and result | ✅ |
+| `devops_build_list` | List builds, filtered by definition, branch, or status | ✅ |
+| `devops_build_logs_list` | List the logs available for a build | ✅ |
+| `devops_build_log_get` | Get the text of a single build log | ✅ |
+| `devops_build_artifacts_list` | List the artifacts produced by a build | ✅ |
+| `devops_build_cancel` | Cancel an in-progress build | ❌ |
+| `devops_pipeline_runs_list` | List runs of a YAML pipeline | ✅ |
+| `devops_pipeline_run_get` | Get details of a single YAML pipeline run | ✅ |
+
+### Tests
+
+| Tool | Description | Read-only |
+|---|---|:---:|
+| `devops_test_runs_list` | List test runs, filtered by build or plan | ✅ |
+| `devops_test_run_get` | Get a test run by ID, including statistics | ✅ |
+| `devops_test_results_list` | List test results for a run; use `failed_only` for failures | ✅ |
+| `devops_test_attachments_list` | List attachments for a test run or a specific result | ✅ |
+| `devops_test_attachment_get` | Download a test run or test result attachment | ✅ |
 
 ## Development
 

@@ -747,6 +747,151 @@
       "name": "devops_chart_iterations_image_get",
       "description": "Download a multi-iteration chart image as PNG (base64, or saved to disk).",
       "inputSchema": { "type": "object", "properties": { "name": { "type": "string" }, "team": { "type": "string" }, "iterations_number": { "type": "integer" }, "width": { "type": "integer" }, "height": { "type": "integer" }, "show_details": { "type": "boolean" }, "title": { "type": "string" }, "save_path": { "type": "string" } }, "required": ["name", "team"] }
+    },
+    {
+      "name": "devops_work_item_relations_get",
+      "description": "Return the raw relations of a work item plus resolved links and attachments.",
+      "inputSchema": { "type": "object", "properties": { "work_item_id": { "type": "integer" } }, "required": ["work_item_id"] }
+    },
+    {
+      "name": "devops_work_item_history_get",
+      "description": "Return the revision history of a work item, newest first.",
+      "inputSchema": { "type": "object", "properties": { "work_item_id": { "type": "integer" }, "top": { "type": "integer" }, "skip": { "type": "integer" } }, "required": ["work_item_id"] }
+    },
+    {
+      "name": "devops_repository_branches_list",
+      "description": "List the branches of a repository.",
+      "inputSchema": { "type": "object", "properties": { "repository_id": { "type": "string" }, "filter_contains": { "type": "string" }, "top": { "type": "integer" }, "continuation_token": { "type": "string" } }, "required": ["repository_id"] }
+    },
+    {
+      "name": "devops_repository_branch_get",
+      "description": "Get details for a single branch including ahead/behind stats.",
+      "inputSchema": { "type": "object", "properties": { "repository_id": { "type": "string" }, "branch": { "type": "string" } }, "required": ["repository_id", "branch"] }
+    },
+    {
+      "name": "devops_repository_branch_create",
+      "description": "Create a new branch from an existing branch or commit.",
+      "inputSchema": { "type": "object", "properties": { "repository_id": { "type": "string" }, "branch_name": { "type": "string" }, "source_branch": { "type": "string" }, "source_commit": { "type": "string" } }, "required": ["repository_id", "branch_name"] }
+    },
+    {
+      "name": "devops_repository_tree_get",
+      "description": "List files and folders under a path in a repository.",
+      "inputSchema": { "type": "object", "properties": { "repository_id": { "type": "string" }, "path": { "type": "string" }, "version": { "type": "string" }, "version_type": { "type": "string", "enum": ["commit", "branch", "tag"] }, "recursive": { "type": "boolean" } }, "required": ["repository_id"] }
+    },
+    {
+      "name": "devops_repository_commit_history",
+      "description": "List commits, optionally scoped to a branch and/or file path (file history).",
+      "inputSchema": { "type": "object", "properties": { "repository_id": { "type": "string" }, "branch": { "type": "string" }, "path": { "type": "string" }, "author": { "type": "string" }, "top": { "type": "integer" }, "skip": { "type": "integer" } }, "required": ["repository_id"] }
+    },
+    {
+      "name": "devops_repository_commit_get",
+      "description": "Get details of a single commit.",
+      "inputSchema": { "type": "object", "properties": { "repository_id": { "type": "string" }, "commit_id": { "type": "string" } }, "required": ["repository_id", "commit_id"] }
+    },
+    {
+      "name": "devops_repository_compare_branches",
+      "description": "Compare two branches (or a branch and a commit) and list changed paths.",
+      "inputSchema": { "type": "object", "properties": { "repository_id": { "type": "string" }, "base": { "type": "string" }, "target": { "type": "string" }, "base_version_type": { "type": "string", "enum": ["branch", "commit", "tag"] }, "target_version_type": { "type": "string", "enum": ["branch", "commit", "tag"] } }, "required": ["repository_id", "base", "target"] }
+    },
+    {
+      "name": "devops_pull_request_list",
+      "description": "List pull requests in a repository, optionally filtered by status, branch, or reviewer.",
+      "inputSchema": { "type": "object", "properties": { "repository_id": { "type": "string" }, "status": { "type": "string", "enum": ["Active", "Abandoned", "Completed"] }, "source_ref_name": { "type": "string" }, "target_ref_name": { "type": "string" }, "creator_id": { "type": "string" }, "reviewer_id": { "type": "string" }, "top": { "type": "integer" }, "skip": { "type": "integer" } }, "required": ["repository_id"] }
+    },
+    {
+      "name": "devops_pull_request_reviewers_list",
+      "description": "List the reviewers of a pull request and their votes.",
+      "inputSchema": { "type": "object", "properties": { "repository_id": { "type": "string" }, "pull_request_id": { "type": "integer" } }, "required": ["repository_id", "pull_request_id"] }
+    },
+    {
+      "name": "devops_pull_request_statuses_list",
+      "description": "List the CI/status checks associated with a pull request.",
+      "inputSchema": { "type": "object", "properties": { "repository_id": { "type": "string" }, "pull_request_id": { "type": "integer" } }, "required": ["repository_id", "pull_request_id"] }
+    },
+    {
+      "name": "devops_pull_request_changes",
+      "description": "List the files changed in a pull request.",
+      "inputSchema": { "type": "object", "properties": { "repository_id": { "type": "string" }, "pull_request_id": { "type": "integer" } }, "required": ["repository_id", "pull_request_id"] }
+    },
+    {
+      "name": "devops_pull_request_link_work_item",
+      "description": "Link a work item to a pull request via a Pull Request artifact link.",
+      "inputSchema": { "type": "object", "properties": { "work_item_id": { "type": "integer" }, "pull_request_id": { "type": "integer" }, "project_id": { "type": "string" }, "repository_id": { "type": "string" } }, "required": ["work_item_id", "pull_request_id", "project_id", "repository_id"] }
+    },
+    {
+      "name": "devops_build_definitions_list",
+      "description": "List build (pipeline) definitions in the project.",
+      "inputSchema": { "type": "object", "properties": { "name": { "type": "string" }, "path": { "type": "string" }, "top": { "type": "integer" } } }
+    },
+    {
+      "name": "devops_build_queue",
+      "description": "Queue (start) a build for a definition.",
+      "inputSchema": { "type": "object", "properties": { "definition_id": { "type": "integer" }, "source_branch": { "type": "string" }, "parameters": { "type": "string" } }, "required": ["definition_id"] }
+    },
+    {
+      "name": "devops_build_get",
+      "description": "Get a build by ID, including its status and result.",
+      "inputSchema": { "type": "object", "properties": { "build_id": { "type": "integer" } }, "required": ["build_id"] }
+    },
+    {
+      "name": "devops_build_list",
+      "description": "List builds, optionally filtered by definition, branch, or status.",
+      "inputSchema": { "type": "object", "properties": { "definitions": { "type": "array", "items": { "type": "integer" } }, "branch_name": { "type": "string" }, "status_filter": { "type": "string" }, "top": { "type": "integer" } } }
+    },
+    {
+      "name": "devops_build_logs_list",
+      "description": "List the logs available for a build.",
+      "inputSchema": { "type": "object", "properties": { "build_id": { "type": "integer" } }, "required": ["build_id"] }
+    },
+    {
+      "name": "devops_build_log_get",
+      "description": "Get the text of a single build log.",
+      "inputSchema": { "type": "object", "properties": { "build_id": { "type": "integer" }, "log_id": { "type": "integer" }, "max_chars": { "type": "integer" } }, "required": ["build_id", "log_id"] }
+    },
+    {
+      "name": "devops_build_artifacts_list",
+      "description": "List the artifacts produced by a build.",
+      "inputSchema": { "type": "object", "properties": { "build_id": { "type": "integer" }, "artifact_name": { "type": "string" } }, "required": ["build_id"] }
+    },
+    {
+      "name": "devops_build_cancel",
+      "description": "Cancel an in-progress build.",
+      "inputSchema": { "type": "object", "properties": { "build_id": { "type": "integer" } }, "required": ["build_id"] }
+    },
+    {
+      "name": "devops_pipeline_runs_list",
+      "description": "List runs (executions) of a YAML pipeline.",
+      "inputSchema": { "type": "object", "properties": { "pipeline_id": { "type": "integer" }, "top": { "type": "integer" } }, "required": ["pipeline_id"] }
+    },
+    {
+      "name": "devops_pipeline_run_get",
+      "description": "Get details of a single YAML pipeline run.",
+      "inputSchema": { "type": "object", "properties": { "pipeline_id": { "type": "integer" }, "run_id": { "type": "integer" } }, "required": ["pipeline_id", "run_id"] }
+    },
+    {
+      "name": "devops_test_runs_list",
+      "description": "List test runs, optionally filtered by build or plan.",
+      "inputSchema": { "type": "object", "properties": { "build_uri": { "type": "string" }, "plan_id": { "type": "integer" }, "automated": { "type": "boolean" }, "top": { "type": "integer" }, "skip": { "type": "integer" } } }
+    },
+    {
+      "name": "devops_test_run_get",
+      "description": "Get a test run by ID, including run statistics.",
+      "inputSchema": { "type": "object", "properties": { "run_id": { "type": "integer" }, "include_statistics": { "type": "boolean" } }, "required": ["run_id"] }
+    },
+    {
+      "name": "devops_test_results_list",
+      "description": "List test results for a run; use failed_only for failures.",
+      "inputSchema": { "type": "object", "properties": { "run_id": { "type": "integer" }, "outcomes": { "type": "string" }, "failed_only": { "type": "boolean" }, "top": { "type": "integer" } }, "required": ["run_id"] }
+    },
+    {
+      "name": "devops_test_attachments_list",
+      "description": "List attachments for a test run or a specific test result.",
+      "inputSchema": { "type": "object", "properties": { "run_id": { "type": "integer" }, "result_id": { "type": "integer" } }, "required": ["run_id"] }
+    },
+    {
+      "name": "devops_test_attachment_get",
+      "description": "Download a test run or test result attachment.",
+      "inputSchema": { "type": "object", "properties": { "run_id": { "type": "integer" }, "attachment_id": { "type": "integer" }, "file_name": { "type": "string" }, "result_id": { "type": "integer" }, "save_path": { "type": "string" } }, "required": ["run_id", "attachment_id", "file_name"] }
     }
   ]
 }

@@ -4,6 +4,7 @@ Auth path coverage lives in test_shared.py.  These tests use the Bearer token
 path only so that responses intercepts requests without NTLM negotiation.
 """
 
+import json
 import re
 
 import pytest
@@ -15,12 +16,19 @@ from mcp_devops.tools.repository_tools import (
     _extract_item_text_by_response,
     _make_item_url,
     _validate_commit_sha,
+    compare_branches,
     compare_commits,
+    create_branch,
+    get_branch,
+    get_commit,
     get_commit_changes,
     get_item_content,
     get_item_content_diff,
     get_repositories,
     get_repository,
+    get_repository_tree,
+    list_branches,
+    list_commits,
 )
 from tests.mocks.repositories import REPOSITORIES_ERROR_RESPONSE, REPOSITORIES_RESPONSE
 
@@ -32,6 +40,13 @@ get_commit_changes = get_commit_changes.fn
 compare_commits = compare_commits.fn
 get_item_content = get_item_content.fn
 get_item_content_diff = get_item_content_diff.fn
+list_branches = list_branches.fn
+get_branch = get_branch.fn
+create_branch = create_branch.fn
+get_repository_tree = get_repository_tree.fn
+list_commits = list_commits.fn
+get_commit = get_commit.fn
+compare_branches = compare_branches.fn
 
 BASE_URL = "https://devops.example.com/org/project"
 REPOS_URL = f"{BASE_URL}/_apis/git/repositories"
@@ -611,3 +626,323 @@ class TestGetItemContentDiff:
         result = get_item_content_diff("MyRepo", "src/foo.cs", VALID_SHA_A, VALID_SHA_B)
 
         assert result["changes"].endswith("...")
+
+# ---------------------------------------------------------------------------
+# list_branches
+# ---------------------------------------------------------------------------
+
+
+class TestListBranches:
+    @rsps_lib.activate
+    def test_builds_url_and_maps_branches(self, devops_url, token_auth):
+        url = f"{REPOS_URL}/MyRepo/refs?filter=heads/&api-version=7.1"
+        rsps_lib.add(
+            rsps_lib.GET,
+            url,
+            json={
+                "value": [
+                    {"name": "refs/heads/main", "objectId": VALID_SHA_A, "isLocked": False},
+                    {"name": "refs/heads/dev", "objectId": VALID_SHA_B},
+                ]
+            },
+            status=200,
+        )
+
+        result = list_branches("MyRepo")
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["count"] == 2
+        assert result["branches"][0] == {
+            "name": "main",
+            "objectId": VALID_SHA_A,
+            "isLocked": False,
+        }
+        assert result["branches"][1]["isLocked"] is None
+
+    @rsps_lib.activate
+    def test_includes_filters(self, devops_url, token_auth):
+        url = (
+            f"{REPOS_URL}/MyRepo/refs?filter=heads/&api-version=7.1"
+            "&filterContains=feat&$top=10&continuationToken=abc"
+        )
+        rsps_lib.add(rsps_lib.GET, url, json={"value": []}, status=200)
+
+        result = list_branches("MyRepo", filter_contains="feat", top=10, continuation_token="abc")
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["count"] == 0
+
+
+# ---------------------------------------------------------------------------
+# get_branch
+# ---------------------------------------------------------------------------
+
+
+class TestGetBranch:
+    @rsps_lib.activate
+    def test_resolves_ref_then_reads_stats(self, devops_url, token_auth):
+        refs_url = f"{REPOS_URL}/MyRepo/refs?filter=refs%2Fheads%2Fmain&api-version=7.1"
+        stats_url = f"{REPOS_URL}/MyRepo/stats/branches?name=refs/heads/main&api-version=7.1"
+        rsps_lib.add(
+            rsps_lib.GET, refs_url, json={"value": [{"name": "refs/heads/main", "objectId": VALID_SHA_A}]}, status=200
+        )
+        rsps_lib.add(
+            rsps_lib.GET,
+            stats_url,
+            json={"aheadCount": 1, "behindCount": 2, "isBaseVersion": False},
+            status=200,
+        )
+
+        result = get_branch("MyRepo", "main")
+
+        assert result["name"] == "refs/heads/main"
+        assert result["commit"]["commitId"] == VALID_SHA_A
+        assert result["aheadCount"] == 1
+        assert result["behindCount"] == 2
+
+    @rsps_lib.activate
+    def test_unknown_branch_raises(self, devops_url, token_auth):
+        refs_url = f"{REPOS_URL}/MyRepo/refs?filter=refs%2Fheads%2Fnope&api-version=7.1"
+        rsps_lib.add(rsps_lib.GET, refs_url, json={"value": []}, status=200)
+
+        with pytest.raises(ValueError, match="was not found"):
+            get_branch("MyRepo", "nope")
+
+
+# ---------------------------------------------------------------------------
+# create_branch
+# ---------------------------------------------------------------------------
+
+
+class TestCreateBranch:
+    @rsps_lib.activate
+    def test_creates_from_branch(self, devops_url, token_auth):
+        refs_url = f"{REPOS_URL}/MyRepo/refs?filter=refs%2Fheads%2Fmain&api-version=7.1"
+        post_url = f"{REPOS_URL}/MyRepo/refs?api-version=7.1"
+        rsps_lib.add(
+            rsps_lib.GET, refs_url, json={"value": [{"name": "refs/heads/main", "objectId": VALID_SHA_A}]}, status=200
+        )
+        rsps_lib.add(
+            rsps_lib.POST,
+            post_url,
+            json={"value": [{"name": "refs/heads/feature", "newObjectId": VALID_SHA_A, "updateStatus": "ok"}]},
+            status=200,
+        )
+
+        result = create_branch("MyRepo", "feature", source_branch="main")
+
+        body = json.loads(rsps_lib.calls[1].request.body)
+        assert body == [
+            {"name": "refs/heads/feature", "oldObjectId": "0" * 40, "newObjectId": VALID_SHA_A}
+        ]
+        assert result["created"] is True
+        assert result["name"] == "refs/heads/feature"
+        assert result["updateStatus"] == "ok"
+
+    @rsps_lib.activate
+    def test_creates_from_commit(self, devops_url, token_auth):
+        post_url = f"{REPOS_URL}/MyRepo/refs?api-version=7.1"
+        rsps_lib.add(rsps_lib.POST, post_url, json={"value": []}, status=200)
+
+        result = create_branch("MyRepo", "refs/heads/feature", source_commit=VALID_SHA_B)
+
+        body = json.loads(rsps_lib.calls[0].request.body)
+        assert body[0]["name"] == "refs/heads/feature"
+        assert body[0]["newObjectId"] == VALID_SHA_B
+        assert result["created"] is False
+
+    def test_requires_source(self):
+        with pytest.raises(ValueError, match="source_branch or source_commit"):
+            create_branch("MyRepo", "feature")
+
+    def test_rejects_invalid_source_commit(self):
+        with pytest.raises(ToolError, match="Invalid commit SHA"):
+            create_branch("MyRepo", "feature", source_commit="bad")
+
+
+# ---------------------------------------------------------------------------
+# get_repository_tree
+# ---------------------------------------------------------------------------
+
+
+class TestGetRepositoryTree:
+    @rsps_lib.activate
+    def test_recursive_default_url(self, devops_url, token_auth):
+        url = f"{REPOS_URL}/MyRepo/items?scopePath=/&recursionLevel=Full&api-version=7.1"
+        rsps_lib.add(
+            rsps_lib.GET,
+            url,
+            json={
+                "value": [
+                    {"path": "/src", "isFolder": True, "objectId": "o1"},
+                    {"path": "/src/a.cs", "isFolder": False, "size": 10},
+                ]
+            },
+            status=200,
+        )
+
+        result = get_repository_tree("MyRepo")
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["count"] == 2
+        assert result["items"][0]["isFolder"] is True
+        assert result["items"][1]["size"] == 10
+
+    @rsps_lib.activate
+    def test_with_version_and_non_recursive(self, devops_url, token_auth):
+        url = (
+            f"{REPOS_URL}/MyRepo/items?scopePath=src&recursionLevel=OneLevel"
+            "&versionDescriptor.version=main&versionDescriptor.versionType=branch&api-version=7.1"
+        )
+        rsps_lib.add(rsps_lib.GET, url, json={"value": []}, status=200)
+
+        result = get_repository_tree("MyRepo", path="src", version="main", recursive=False)
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["count"] == 0
+
+    def test_rejects_bad_version_type(self):
+        with pytest.raises(ValueError, match="version_type must be one of"):
+            get_repository_tree("MyRepo", version="x", version_type="bogus")
+
+
+# ---------------------------------------------------------------------------
+# list_commits
+# ---------------------------------------------------------------------------
+
+
+class TestListCommits:
+    @rsps_lib.activate
+    def test_maps_commits(self, devops_url, token_auth):
+        url = f"{REPOS_URL}/MyRepo/commits?searchCriteria.$top=5&searchCriteria.$skip=0&api-version=7.1"
+        rsps_lib.add(
+            rsps_lib.GET,
+            url,
+            json={
+                "value": [
+                    {
+                        "commitId": VALID_SHA_A,
+                        "comment": "fix",
+                        "author": {"name": "Alice", "email": "a@x", "date": "d"},
+                        "committer": {"name": "Alice", "email": "a@x", "date": "d"},
+                    }
+                ]
+            },
+            status=200,
+        )
+
+        result = list_commits("MyRepo", top=5)
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["count"] == 1
+        assert result["commits"][0]["commitId"] == VALID_SHA_A
+        assert result["commits"][0]["author"]["name"] == "Alice"
+
+    @rsps_lib.activate
+    def test_file_history_and_author_filters(self, devops_url, token_auth):
+        url = (
+            f"{REPOS_URL}/MyRepo/commits?searchCriteria.$top=25&searchCriteria.$skip=0"
+            "&searchCriteria.itemPath=src/a.cs&searchCriteria.author=Alice&api-version=7.1"
+        )
+        rsps_lib.add(rsps_lib.GET, url, json={"value": []}, status=200)
+
+        result = list_commits("MyRepo", path="src/a.cs", author="Alice")
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["count"] == 0
+
+    @rsps_lib.activate
+    def test_branch_history(self, devops_url, token_auth):
+        url = (
+            f"{REPOS_URL}/MyRepo/commits?searchCriteria.$top=25&searchCriteria.$skip=0"
+            "&searchCriteria.itemVersion.version=main&searchCriteria.itemVersion.versionType=branch&api-version=7.1"
+        )
+        rsps_lib.add(rsps_lib.GET, url, json={"value": []}, status=200)
+
+        list_commits("MyRepo", branch="main")
+
+        assert rsps_lib.calls[0].request.url == url
+
+    def test_rejects_non_positive_top(self):
+        with pytest.raises(ValueError, match="top must be greater than 0"):
+            list_commits("MyRepo", top=0)
+
+
+# ---------------------------------------------------------------------------
+# get_commit
+# ---------------------------------------------------------------------------
+
+
+class TestGetCommit:
+    @rsps_lib.activate
+    def test_maps_commit(self, devops_url, token_auth):
+        url = f"{REPOS_URL}/MyRepo/commits/{VALID_SHA_A}?changeCount=100&api-version=7.1"
+        rsps_lib.add(
+            rsps_lib.GET,
+            url,
+            json={
+                "commitId": VALID_SHA_A,
+                "comment": "msg",
+                "author": {"name": "Alice", "email": "a@x", "date": "d"},
+                "committer": {"name": "Bob", "email": "b@x", "date": "d2"},
+                "parents": [{"commitId": VALID_SHA_B}],
+                "changes": [{"item": {"path": "/a"}, "changeType": "edit"}],
+            },
+            status=200,
+        )
+
+        result = get_commit("MyRepo", VALID_SHA_A)
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["commitId"] == VALID_SHA_A
+        assert result["parents"] == [VALID_SHA_B]
+        assert result["changes"][0] == {"path": "/a", "changeType": "edit"}
+
+    def test_rejects_invalid_sha(self):
+        with pytest.raises(ToolError, match="Invalid commit SHA"):
+            get_commit("MyRepo", "bad")
+
+
+# ---------------------------------------------------------------------------
+# compare_branches
+# ---------------------------------------------------------------------------
+
+
+class TestCompareBranches:
+    @rsps_lib.activate
+    def test_branch_compare(self, devops_url, token_auth):
+        url = (
+            f"{REPOS_URL}/MyRepo/diffs/commits?baseVersion=main&baseVersionType=branch"
+            "&targetVersion=dev&targetVersionType=branch&api-version=7.1"
+        )
+        rsps_lib.add(
+            rsps_lib.GET,
+            url,
+            json={"changeCounts": {"Edit": 1}, "changes": [{"item": {"path": "/a"}, "changeType": "edit"}]},
+            status=200,
+        )
+
+        result = compare_branches("MyRepo", "main", "dev")
+
+        assert rsps_lib.calls[0].request.url == url
+        assert result["changes"][0]["path"] == "/a"
+
+    @rsps_lib.activate
+    def test_commit_compare_validates_sha(self, devops_url, token_auth):
+        url = (
+            f"{REPOS_URL}/MyRepo/diffs/commits?baseVersion={VALID_SHA_A}&baseVersionType=commit"
+            "&targetVersion=dev&targetVersionType=branch&api-version=7.1"
+        )
+        rsps_lib.add(rsps_lib.GET, url, json={"changeCounts": {}, "changes": []}, status=200)
+
+        result = compare_branches("MyRepo", VALID_SHA_A, "dev", base_version_type="commit")
+
+        assert result["changes"] == []
+
+    def test_rejects_bad_version_type(self):
+        with pytest.raises(ValueError, match="base_version_type must be one of"):
+            compare_branches("MyRepo", "main", "dev", base_version_type="bogus")
+
+    def test_rejects_invalid_commit(self):
+        with pytest.raises(ToolError, match="Invalid commit SHA"):
+            compare_branches("MyRepo", "bad", "dev", base_version_type="commit")

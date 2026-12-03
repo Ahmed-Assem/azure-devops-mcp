@@ -755,3 +755,90 @@ def delete_work_item_comment(
     )
     devops_api_delete(url)
     return {"deleted": True, "work_item_id": work_item_id, "comment_id": comment_id}
+
+
+@mcp.tool(
+    name="devops_work_item_relations_get",
+    description=(
+        "Return the raw relations of a work item (parent, children, related items, "
+        "hyperlinks, artifact links, attachments) alongside the compact resolved links."
+    ),
+    annotations={"readOnlyHint": True},
+)
+def get_work_item_relations(
+    work_item_id: Annotated[int, "The numeric work item ID."],
+) -> object:
+    """Fetch a work item's raw relations and the resolved link summary."""
+    url = (
+        f"{devops_api_url}/_apis/wit/workitems/{work_item_id}"
+        f"?$expand=Relations&api-version={DEVOPS_API_VERSION}"
+    )
+    wit_json = devops_api_get(url)
+    relations = wit_json.get("relations") or []
+    return {
+        "id": wit_json.get("id"),
+        "relationCount": len(relations),
+        "relations": relations,
+        "links": _extract_links(relations),
+        "attachments": _extract_attachments(relations),
+    }
+
+
+@mcp.tool(
+    name="devops_work_item_history_get",
+    description=(
+        "Return the revision history of a work item, newest first, with the changed "
+        "fields for each revision."
+    ),
+    annotations={"readOnlyHint": True},
+)
+def get_work_item_history(
+    work_item_id: Annotated[int, "The numeric work item ID."],
+    top: Annotated[Optional[int], "Maximum number of revisions to return."] = 50,
+    skip: Annotated[int, "Number of revisions to skip for paging."] = 0,
+) -> object:
+    """List the revisions of a work item, keeping only meaningful field changes."""
+    if top is not None and top <= 0:
+        raise ValueError("top must be greater than 0 when provided.")
+    if skip < 0:
+        raise ValueError("skip must be zero or greater.")
+
+    url = (
+        f"{devops_api_url}/_apis/wit/workItems/{work_item_id}/revisions"
+        f"?$top={top}&$skip={skip}&$expand=All&api-version={DEVOPS_API_VERSION}"
+    )
+    response = devops_api_get(url)
+    revisions = response.get("value", []) if isinstance(response, dict) else response
+
+    tracked_fields = (
+        "System.State",
+        "System.AssignedTo",
+        "System.Title",
+        "System.IterationPath",
+        "System.AreaPath",
+        "System.ChangedBy",
+        "System.ChangedDate",
+        "System.Reason",
+    )
+    history = []
+    for revision in revisions or []:
+        fields = revision.get("fields", {})
+        entry = {
+            "revision": revision.get("rev"),
+            "id": revision.get("id"),
+            "changedBy": _extract_person(fields.get("System.ChangedBy")),
+            "changedDate": fields.get("System.ChangedDate"),
+        }
+        entry["fields"] = {
+            name: fields[name] for name in tracked_fields if name in fields
+        }
+        history.append(entry)
+
+    history.sort(key=lambda item: item.get("revision") or 0, reverse=True)
+    return {
+        "workItemId": work_item_id,
+        "count": len(history),
+        "skip": skip,
+        "top": top,
+        "revisions": history,
+    }

@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `devops_dashboard_widget_type_get` to read the metadata for one installed widget type.
 - Generic widget tools for any widget type: `devops_dashboard_widgets_list`, `devops_dashboard_widget_get`, `devops_dashboard_widget_update`, `devops_dashboard_widget_replace`, `devops_dashboard_widget_delete`, `devops_dashboard_widgets_update`, and `devops_dashboard_widgets_replace`.
 - Chart image tools: `devops_chart_board_image_get`, `devops_chart_iteration_image_get`, and `devops_chart_iterations_image_get` for board and iteration PNG charts.
+- Work item tools: `devops_work_item_relations_get` (raw relations + resolved links) and `devops_work_item_history_get` (revision history).
+- Repository/branch tools: `devops_repository_branches_list`, `devops_repository_branch_get`, `devops_repository_branch_create`, `devops_repository_tree_get`, `devops_repository_commit_history`, `devops_repository_commit_get`, and `devops_repository_compare_branches`. `devops_repository_item_content` now accepts `version_type` (commit/branch/tag).
+- Pull request tools: `devops_pull_request_list`, `devops_pull_request_reviewers_list`, `devops_pull_request_statuses_list`, `devops_pull_request_changes`, and `devops_pull_request_link_work_item`.
+- Build and pipeline tools (new `build_tools.py`): `devops_build_definitions_list`, `devops_build_queue`, `devops_build_get`, `devops_build_list`, `devops_build_logs_list`, `devops_build_log_get`, `devops_build_artifacts_list`, `devops_build_cancel`, `devops_pipeline_runs_list`, and `devops_pipeline_run_get`.
+- Test tools (new `test_tools.py`, using the on-prem `_apis/test` service): `devops_test_runs_list`, `devops_test_run_get`, `devops_test_results_list` (with `failed_only`), `devops_test_attachments_list`, and `devops_test_attachment_get`.
 - HTTP helpers now raise for non-success API responses instead of returning error payloads as successful tool results.
 
 ### Fixed

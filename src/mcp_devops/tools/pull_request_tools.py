@@ -1,3 +1,4 @@
+import urllib.parse
 from typing import Annotated
 
 from mcp_devops.shared import (
@@ -631,3 +632,203 @@ def delete_pull_request_comment(
     )
 
     devops_api_delete(comment_url)
+
+
+@mcp.tool(
+    name="devops_pull_request_list",
+    description="List pull requests in a repository, optionally filtered by status, branch, or reviewer.",
+    annotations={"readOnlyHint": True},
+)
+def list_pull_requests(
+    repository_id: Annotated[str, "Repository name or ID."],
+    status: Annotated[
+        str | None, "Filter by status: Active, Abandoned, or Completed. Defaults to Active."
+    ] = "Active",
+    source_ref_name: Annotated[
+        str | None, "Filter by source ref, e.g. refs/heads/feature."
+    ] = None,
+    target_ref_name: Annotated[
+        str | None, "Filter by target ref, e.g. refs/heads/main."
+    ] = None,
+    creator_id: Annotated[str | None, "Filter by creator identity ID."] = None,
+    reviewer_id: Annotated[str | None, "Filter by reviewer identity ID."] = None,
+    top: Annotated[int, "Maximum number of pull requests to return."] = 25,
+    skip: Annotated[int, "Number of pull requests to skip for paging."] = 0,
+) -> object:
+    """Return pull requests matching the supplied search criteria."""
+    if top <= 0:
+        raise ValueError("top must be greater than 0.")
+    params = []
+    if status:
+        # The list endpoint takes the status name (Active/Abandoned/Completed/all),
+        # unlike create/update which use the numeric enum.
+        normalized_status = "Completed" if status.lower() == "completed" else status
+        allowed = {"Active", "Abandoned", "Completed", "all"}
+        if normalized_status not in allowed:
+            raise ValueError(
+                f"status must be one of: {', '.join(sorted(allowed))}."
+            )
+        params.append(f"searchCriteria.status={normalized_status}")
+    if source_ref_name:
+        params.append(f"searchCriteria.sourceRefName={urllib.parse.quote(source_ref_name)}")
+    if target_ref_name:
+        params.append(f"searchCriteria.targetRefName={urllib.parse.quote(target_ref_name)}")
+    if creator_id:
+        params.append(f"searchCriteria.creatorId={urllib.parse.quote(creator_id)}")
+    if reviewer_id:
+        params.append(f"searchCriteria.reviewerId={urllib.parse.quote(reviewer_id)}")
+    params.append(f"$top={top}")
+    params.append(f"$skip={skip}")
+    params.append(f"api-version={DEVOPS_API_VERSION}")
+    url = (
+        f"{devops_api_url}/_apis/git/repositories/{repository_id}/pullRequests"
+        f"?{'&'.join(params)}"
+    )
+    data = devops_api_get(url)
+    items = data.get("value", []) if isinstance(data, dict) else data
+    return {
+        "count": len(items),
+        "value": [_trim_pull_request_response(pr) for pr in items],
+    }
+
+
+@mcp.tool(
+    name="devops_pull_request_reviewers_list",
+    description="List the reviewers of a pull request and their votes.",
+    annotations={"readOnlyHint": True},
+)
+def list_pull_request_reviewers(
+    repository_id: Annotated[str, "Repository name or ID."],
+    pull_request_id: Annotated[int, "Pull request ID."],
+) -> object:
+    """Return the reviewers assigned to a pull request."""
+    url = (
+        f"{devops_api_url}/_apis/git/repositories/{repository_id}/pullRequests"
+        f"/{pull_request_id}/reviewers?api-version={DEVOPS_API_VERSION}"
+    )
+    data = devops_api_get(url)
+    reviewers = [
+        {
+            "id": reviewer.get("id"),
+            "displayName": reviewer.get("displayName"),
+            "uniqueName": reviewer.get("uniqueName"),
+            "vote": reviewer.get("vote"),
+            "isRequired": reviewer.get("isRequired"),
+            "hasDeclined": reviewer.get("hasDeclined"),
+            "isFlagged": reviewer.get("isFlagged"),
+        }
+        for reviewer in data.get("value", [])
+    ]
+    return {"count": len(reviewers), "reviewers": reviewers}
+
+
+@mcp.tool(
+    name="devops_pull_request_statuses_list",
+    description="List the CI/status checks associated with a pull request.",
+    annotations={"readOnlyHint": True},
+)
+def list_pull_request_statuses(
+    repository_id: Annotated[str, "Repository name or ID."],
+    pull_request_id: Annotated[int, "Pull request ID."],
+) -> object:
+    """Return the statuses attached to a pull request."""
+    url = (
+        f"{devops_api_url}/_apis/git/repositories/{repository_id}/pullRequests"
+        f"/{pull_request_id}/statuses?api-version={DEVOPS_API_VERSION}"
+    )
+    data = devops_api_get(url)
+    statuses = [
+        {
+            "id": status.get("id"),
+            "state": status.get("state"),
+            "description": status.get("description"),
+            "context": status.get("context"),
+            "creationDate": status.get("creationDate"),
+            "updatedDate": status.get("updatedDate"),
+        }
+        for status in data.get("value", [])
+    ]
+    return {"count": len(statuses), "statuses": statuses}
+
+
+@mcp.tool(
+    name="devops_pull_request_changes",
+    description=(
+        "List the files changed in a pull request. Uses the change history of two "
+        "commit SHAs returned by devops_pull_request_get."
+    ),
+    annotations={"readOnlyHint": True},
+)
+def get_pull_request_changes(
+    repository_id: Annotated[str, "Repository name or ID."],
+    pull_request_id: Annotated[int, "Pull request ID."],
+) -> object:
+    """Return the changed files between the PR's target and source commits."""
+    pr = devops_api_get(
+        f"{devops_api_url}/_apis/git/repositories/{repository_id}/pullRequests/{pull_request_id}"
+    )
+    base_commit = (pr.get("lastMergeTargetCommit") or {}).get("commitId")
+    target_commit = (pr.get("lastMergeSourceCommit") or {}).get("commitId")
+    if not base_commit or not target_commit:
+        return {"error": "Pull request does not expose lastMergeTargetCommit/lastMergeSourceCommit."}
+
+    url = (
+        f"{devops_api_url}/_apis/git/repositories/{repository_id}/diffs/commits"
+        f"?baseVersion={base_commit}&baseVersionType=commit"
+        f"&targetVersion={target_commit}&targetVersionType=commit"
+        f"&api-version={DEVOPS_API_VERSION}"
+    )
+    data = devops_api_get(url)
+    changes = [
+        {
+            "path": item.get("item", {}).get("path", ""),
+            "isFolder": item.get("item", {}).get("isFolder", False),
+            "changeType": item.get("changeType", ""),
+        }
+        for item in data.get("changes", [])
+    ]
+    return {
+        "pullRequestId": pull_request_id,
+        "baseCommit": base_commit,
+        "targetCommit": target_commit,
+        "changeCounts": data.get("changeCounts"),
+        "changes": changes,
+    }
+
+
+@mcp.tool(
+    name="devops_pull_request_link_work_item",
+    description=(
+        "Link a work item to a pull request by adding a Pull Request artifact link "
+        "on the work item. Requires the project ID and repository ID."
+    ),
+    annotations={"readOnlyHint": False},
+)
+def link_work_item_to_pull_request(
+    work_item_id: Annotated[int, "The work item ID to add the link to."],
+    pull_request_id: Annotated[int, "The pull request ID."],
+    project_id: Annotated[str, "Project ID (GUID) that owns the repository."],
+    repository_id: Annotated[str, "Repository ID (GUID) that hosts the pull request."],
+) -> object:
+    """Attach a vstfs Pull Request artifact link to a work item via JSON Patch."""
+    vstfs = urllib.parse.quote(f"{project_id}/{repository_id}/{pull_request_id}", safe="")
+    document = [
+        {
+            "op": "add",
+            "path": "/relations/-",
+            "value": {
+                "rel": "ArtifactLink",
+                "url": f"vstfs:///Git/PullRequestId/{vstfs}",
+                "attributes": {"name": "Pull Request"},
+            },
+        }
+    ]
+    url = (
+        f"{devops_api_url}/_apis/wit/workitems/{work_item_id}"
+        f"?api-version={DEVOPS_API_VERSION}"
+    )
+    return devops_api_patch(
+        url,
+        document,
+        extra_headers={"Content-Type": "application/json-patch+json"},
+    )

@@ -1,9 +1,18 @@
 import difflib
-from typing import Annotated
+import urllib.parse
+from typing import Annotated, Optional
 
 from fastmcp.exceptions import ToolError
 
-from mcp_devops.shared import devops_api_url, mcp, devops_api_get
+from mcp_devops.shared import (
+    DEVOPS_API_VERSION,
+    devops_api_get,
+    devops_api_post,
+    devops_api_url,
+    mcp,
+)
+
+_ZERO_OBJECT_ID = "0" * 40
 
 
 def _validate_commit_sha(sha: str) -> None:
@@ -15,12 +24,25 @@ def _validate_commit_sha(sha: str) -> None:
         )
 
 
-def _make_item_url(repository_id: str, path: str, version: str) -> str:
-    _validate_commit_sha(version)
+_VALID_VERSION_TYPES = {"commit", "branch", "tag"}
+
+
+def _make_item_url(
+    repository_id: str, path: str, version: str, version_type: str = "commit"
+) -> str:
+    version_type = version_type.lower()
+    if version_type not in _VALID_VERSION_TYPES:
+        raise ToolError(
+            f"Invalid version_type '{version_type}'. Expected one of: {', '.join(sorted(_VALID_VERSION_TYPES))}."
+        )
+    if version_type == "commit":
+        _validate_commit_sha(version)
     return (
-        f"{devops_api_url}/_apis/git/repositories/{repository_id}/items?path={path.lstrip('/')}"
-        + f"&versionDescriptor.version={version}&versionDescriptor.versionType=commit"
-        + "&includeContent=true"
+        f"{devops_api_url}/_apis/git/repositories/{repository_id}/items"
+        f"?path={urllib.parse.quote(path.lstrip('/'))}"
+        f"&versionDescriptor.version={urllib.parse.quote(version)}"
+        f"&versionDescriptor.versionType={version_type}"
+        f"&includeContent=true&api-version={DEVOPS_API_VERSION}"
     )
 
 
@@ -32,14 +54,36 @@ def _extract_item_text_by_response(resp) -> str:
     return ""
 
 
-def _request_item_content(repository_id: str, path: str, version: str):
-    url = _make_item_url(repository_id, path, version)
+def _request_item_content(
+    repository_id: str, path: str, version: str, version_type: str = "commit"
+):
+    url = _make_item_url(repository_id, path, version, version_type)
     return devops_api_get(url)
 
 
-def _extract_item_text(repository_id: str, path: str, version: str) -> str:
-    resp = _request_item_content(repository_id, path, version)
+def _extract_item_text(
+    repository_id: str, path: str, version: str, version_type: str = "commit"
+) -> str:
+    resp = _request_item_content(repository_id, path, version, version_type)
     return _extract_item_text_by_response(resp) or ""
+
+
+def _repositories_base(repository_id: str) -> str:
+    return f"{devops_api_url}/_apis/git/repositories/{urllib.parse.quote(repository_id, safe='')}"
+
+
+def _resolve_branch_commit(repository_id: str, branch: str) -> str:
+    """Resolve a branch name (short or refs/heads/) to its latest commit SHA."""
+    name = branch if branch.startswith("refs/") else f"refs/heads/{branch}"
+    url = (
+        f"{_repositories_base(repository_id)}/refs"
+        f"?filter={urllib.parse.quote(name)}&api-version={DEVOPS_API_VERSION}"
+    )
+    refs = devops_api_get(url).get("value", [])
+    for ref in refs:
+        if ref.get("name") == name and ref.get("objectId"):
+            return ref["objectId"]
+    raise ValueError(f"Branch '{branch}' was not found in repository '{repository_id}'.")
 
 
 @mcp.tool(
@@ -122,14 +166,17 @@ def compare_commits(
 def get_item_content(
     repository_id: Annotated[str, "Repository name or ID."],
     path: Annotated[str, "Path of the item, e.g. src/foo.cs"],
-    version: Annotated[str, "Commit ID to fetch the file from."],
+    version: Annotated[str, "Commit SHA, branch name, or tag to fetch the file from."],
+    version_type: Annotated[
+        str, "How to interpret version: 'commit' (default), 'branch', or 'tag'."
+    ] = "commit",
 ) -> str:
-    """Fetch raw file content for a repository path at a specific commit SHA.
+    """Fetch raw file content for a repository path at a commit, branch, or tag.
 
-    The version must be a commit SHA (40-char hex). Use `repo_compare_commits`
-    or `repo_get_pull_request_by_id` to determine commit SHAs when needed.
+    Use version_type='branch' (or 'tag') to read a file from a branch tip instead
+    of a specific commit SHA.
     """
-    data = _request_item_content(repository_id, path, version)
+    data = _request_item_content(repository_id, path, version, version_type)
     return data.get("content", "")
 
 
@@ -244,4 +291,277 @@ def get_item_content_diff(  # noqa: C901 - readability prioritized for difflib l
         "targetAvailable": target_available,
         "changeType": change_type,
         "changes": changes_text,
+    }
+
+
+@mcp.tool(
+    name="devops_repository_branches_list",
+    description="List the branches (refs/heads) of a repository.",
+    annotations={"readOnlyHint": True},
+)
+def list_branches(
+    repository_id: Annotated[str, "Repository name or ID."],
+    filter_contains: Annotated[
+        Optional[str], "Optional substring; only branches containing it are returned."
+    ] = None,
+    top: Annotated[Optional[int], "Maximum number of branches to return."] = None,
+    continuation_token: Annotated[
+        Optional[str], "Continuation token from a previous call for paging."
+    ] = None,
+) -> object:
+    """List branches via the refs endpoint filtered to refs/heads."""
+    params = [f"filter=heads/&api-version={DEVOPS_API_VERSION}"]
+    if filter_contains:
+        params.append(f"filterContains={urllib.parse.quote(filter_contains)}")
+    if top is not None:
+        params.append(f"$top={top}")
+    if continuation_token:
+        params.append(f"continuationToken={urllib.parse.quote(continuation_token)}")
+    url = f"{_repositories_base(repository_id)}/refs?{'&'.join(params)}"
+    data = devops_api_get(url)
+    branches = [
+        {
+            "name": (ref.get("name") or "").replace("refs/heads/", "", 1),
+            "objectId": ref.get("objectId"),
+            "isLocked": (ref.get("isLocked") if "isLocked" in ref else None),
+        }
+        for ref in data.get("value", [])
+    ]
+    return {"count": len(branches), "branches": branches}
+
+
+@mcp.tool(
+    name="devops_repository_branch_get",
+    description=(
+        "Get details for a single branch: latest commit and ahead/behind stats "
+        "relative to the default branch."
+    ),
+    annotations={"readOnlyHint": True},
+)
+def get_branch(
+    repository_id: Annotated[str, "Repository name or ID."],
+    branch: Annotated[str, "Branch name (short form or refs/heads/...)."],
+) -> object:
+    """Return statistics for a single branch."""
+    commit_id = _resolve_branch_commit(repository_id, branch)
+    name = branch if branch.startswith("refs/heads/") else f"refs/heads/{branch}"
+    url = (
+        f"{_repositories_base(repository_id)}/stats/branches"
+        f"?name={urllib.parse.quote(name)}&api-version={DEVOPS_API_VERSION}"
+    )
+    stats = devops_api_get(url)
+    return {
+        "name": name,
+        "commit": {"commitId": commit_id},
+        "aheadCount": stats.get("aheadCount"),
+        "behindCount": stats.get("behindCount"),
+        "isBaseVersion": stats.get("isBaseVersion"),
+    }
+
+
+@mcp.tool(
+    name="devops_repository_branch_create",
+    description="Create a new branch from an existing branch or commit.",
+    annotations={"readOnlyHint": False},
+)
+def create_branch(
+    repository_id: Annotated[str, "Repository name or ID."],
+    branch_name: Annotated[str, "Name for the new branch (short form, no refs/heads/)."],
+    source_branch: Annotated[
+        Optional[str], "Existing branch to branch from. Required if source_commit is omitted."
+    ] = None,
+    source_commit: Annotated[
+        Optional[str], "Commit SHA to branch from. Overrides source_branch when both are set."
+    ] = None,
+) -> object:
+    """Create a branch ref pointing at the source commit."""
+    if not source_branch and not source_commit:
+        raise ValueError("Provide source_branch or source_commit.")
+    target_commit = source_commit or _resolve_branch_commit(repository_id, source_branch)
+    if source_commit:
+        _validate_commit_sha(source_commit)
+    ref_name = branch_name if branch_name.startswith("refs/heads/") else f"refs/heads/{branch_name}"
+    payload = [
+        {
+            "name": ref_name,
+            "oldObjectId": _ZERO_OBJECT_ID,
+            "newObjectId": target_commit,
+        }
+    ]
+    url = f"{_repositories_base(repository_id)}/refs?api-version={DEVOPS_API_VERSION}"
+    result = devops_api_post(url, payload)
+    created = result.get("value", []) if isinstance(result, dict) else result
+    return {
+        "created": bool(created),
+        "name": ref_name,
+        "newObjectId": (created[0].get("newObjectId") if created else target_commit),
+        "updateStatus": (created[0].get("updateStatus") if created else None),
+    }
+
+
+@mcp.tool(
+    name="devops_repository_tree_get",
+    description="List files and folders under a path in a repository.",
+    annotations={"readOnlyHint": True},
+)
+def get_repository_tree(
+    repository_id: Annotated[str, "Repository name or ID."],
+    path: Annotated[str, "Root path to list, e.g. '/' or 'src'."] = "/",
+    version: Annotated[
+        Optional[str], "Optional commit SHA, branch, or tag to list at."
+    ] = None,
+    version_type: Annotated[
+        str, "How to interpret version: 'commit', 'branch', or 'tag'."
+    ] = "branch",
+    recursive: Annotated[bool, "List all descendants instead of one level."] = True,
+) -> object:
+    """List repository items via the items endpoint."""
+    params = [f"scopePath={urllib.parse.quote(path)}"]
+    params.append(f"recursionLevel={'Full' if recursive else 'OneLevel'}")
+    if version:
+        vt = version_type.lower()
+        if vt not in _VALID_VERSION_TYPES:
+            raise ValueError(f"version_type must be one of: {', '.join(sorted(_VALID_VERSION_TYPES))}.")
+        params.append(f"versionDescriptor.version={urllib.parse.quote(version)}")
+        params.append(f"versionDescriptor.versionType={vt}")
+    params.append(f"api-version={DEVOPS_API_VERSION}")
+    url = f"{_repositories_base(repository_id)}/items?{'&'.join(params)}"
+    data = devops_api_get(url)
+    items = [
+        {
+            "path": item.get("path"),
+            "isFolder": item.get("isFolder", False),
+            "objectId": item.get("objectId"),
+            "size": item.get("size"),
+        }
+        for item in data.get("value", [])
+    ]
+    return {"count": len(items), "items": items}
+
+
+@mcp.tool(
+    name="devops_repository_commit_history",
+    description=(
+        "List commits for a repository, optionally scoped to a branch and/or a file "
+        "path (file history)."
+    ),
+    annotations={"readOnlyHint": True},
+)
+def list_commits(
+    repository_id: Annotated[str, "Repository name or ID."],
+    branch: Annotated[Optional[str], "Branch or commit to walk history from."] = None,
+    path: Annotated[
+        Optional[str], "Optional file/directory path to get its history."
+    ] = None,
+    author: Annotated[Optional[str], "Filter by author display name or email."] = None,
+    top: Annotated[Optional[int], "Maximum number of commits to return."] = 25,
+    skip: Annotated[int, "Number of commits to skip for paging."] = 0,
+) -> object:
+    """Return commits using the git commits endpoint with search criteria."""
+    if top is not None and top <= 0:
+        raise ValueError("top must be greater than 0 when provided.")
+    params = [f"searchCriteria.$top={top}", f"searchCriteria.$skip={skip}"]
+    if branch:
+        params.append(f"searchCriteria.itemVersion.version={urllib.parse.quote(branch)}")
+        params.append("searchCriteria.itemVersion.versionType=branch")
+    if path:
+        params.append(f"searchCriteria.itemPath={urllib.parse.quote(path)}")
+    if author:
+        params.append(f"searchCriteria.author={urllib.parse.quote(author)}")
+    params.append(f"api-version={DEVOPS_API_VERSION}")
+    url = f"{_repositories_base(repository_id)}/commits?{'&'.join(params)}"
+    data = devops_api_get(url)
+    commits = [
+        {
+            "commitId": commit.get("commitId"),
+            "comment": commit.get("comment"),
+            "author": _commit_person(commit.get("author")),
+            "committer": _commit_person(commit.get("committer")),
+        }
+        for commit in data.get("value", [])
+    ]
+    return {"count": len(commits), "commits": commits}
+
+
+def _commit_person(person: Optional[dict]) -> Optional[dict]:
+    if not person:
+        return None
+    return {
+        "name": person.get("name"),
+        "email": person.get("email"),
+        "date": person.get("date"),
+    }
+
+
+@mcp.tool(
+    name="devops_repository_commit_get",
+    description="Get details of a single commit.",
+    annotations={"readOnlyHint": True},
+)
+def get_commit(
+    repository_id: Annotated[str, "Repository name or ID."],
+    commit_id: Annotated[str, "Full 40-character commit SHA."],
+) -> object:
+    """Fetch a single commit with up to 100 changed items."""
+    _validate_commit_sha(commit_id)
+    url = (
+        f"{_repositories_base(repository_id)}/commits/{commit_id}"
+        f"?changeCount=100&api-version={DEVOPS_API_VERSION}"
+    )
+    data = devops_api_get(url)
+    return {
+        "commitId": data.get("commitId"),
+        "comment": data.get("comment"),
+        "author": _commit_person(data.get("author")),
+        "committer": _commit_person(data.get("committer")),
+        "parents": [parent.get("commitId") for parent in data.get("parents", [])],
+        "changes": [
+            {
+                "path": change.get("item", {}).get("path"),
+                "changeType": change.get("changeType"),
+            }
+            for change in data.get("changes", [])
+        ],
+    }
+
+
+@mcp.tool(
+    name="devops_repository_compare_branches",
+    description="Compare two branches (or a branch and a commit) and list changed paths.",
+    annotations={"readOnlyHint": True},
+)
+def compare_branches(
+    repository_id: Annotated[str, "Repository name or ID."],
+    base: Annotated[str, "Base branch name or commit SHA."],
+    target: Annotated[str, "Target branch name or commit SHA."],
+    base_version_type: Annotated[str, "Base version type: 'branch' or 'commit'."] = "branch",
+    target_version_type: Annotated[str, "Target version type: 'branch' or 'commit'."] = "branch",
+) -> object:
+    """Compare two versions via the diffs/commits endpoint."""
+    for label, vtype in (("base_version_type", base_version_type), ("target_version_type", target_version_type)):
+        if vtype.lower() not in {"branch", "commit", "tag"}:
+            raise ValueError(
+                f"{label} must be one of: branch, commit, tag."
+            )
+    if base_version_type.lower() == "commit":
+        _validate_commit_sha(base)
+    if target_version_type.lower() == "commit":
+        _validate_commit_sha(target)
+    url = (
+        f"{_repositories_base(repository_id)}/diffs/commits"
+        f"?baseVersion={urllib.parse.quote(base)}&baseVersionType={base_version_type.lower()}"
+        f"&targetVersion={urllib.parse.quote(target)}&targetVersionType={target_version_type.lower()}"
+        f"&api-version={DEVOPS_API_VERSION}"
+    )
+    data = devops_api_get(url)
+    return {
+        "changeCounts": data.get("changeCounts"),
+        "changes": [
+            {
+                "path": item.get("item", {}).get("path", ""),
+                "isFolder": item.get("item", {}).get("isFolder", False),
+                "changeType": item.get("changeType", ""),
+            }
+            for item in data.get("changes", [])
+        ],
     }
