@@ -49,4 +49,3 @@ This means you can use this server in environments where:
 ## Project
 
 - [GitHub Repository](https://github.com/Ahmed-Assem/azure-devops-mcp) - Source code, issues, and releases.
-- [PyPI Package](https://pypi.org/project/azure-devops-mcp) - Install via pip or uvx.
