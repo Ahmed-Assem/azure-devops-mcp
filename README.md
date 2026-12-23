@@ -8,8 +8,6 @@ Model Context Protocol [MCP](https://modelcontextprotocol.io/) server for **on-p
 
 [![License: MIT](https://img.shields.io/badge/license-Apache%20License%202.0-blue)](https://opensource.org/licenses/apache-2.0)
 
-[![PyPI - Version](https://img.shields.io/pypi/v/azure-devops-mcp)](https://pypi.org/project/azure-devops-mcp)
-
 <div class="toc">
 
 <a href="#overview">Overview</a> •  
