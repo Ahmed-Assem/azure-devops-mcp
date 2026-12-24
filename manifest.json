@@ -26,7 +26,7 @@
     "entry_point": "src/mcp_devops/__init__.py",
     "mcp_config": {
       "command": "uvx",
-      "args": ["azure-devops-mcp@latest"],
+      "args": ["--from", "git+https://github.com/Ahmed-Assem/azure-devops-mcp", "azure-devops-mcp"],
       "env": {
         "DEVOPS_API_URL": "${user_config.DEVOPS_API_URL}",
         "DEVOPS_USERNAME": "${user_config.DEVOPS_USERNAME}",

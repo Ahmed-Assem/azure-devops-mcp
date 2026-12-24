@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bulk widget update/replace now send the dashboard widget-list version in the `eTag` request header (fetched automatically from the widgets GET when not supplied), fixing `400 Bad Request` responses.
 
 ### Changed
+- The PyPI distribution name is now `azdo-mcp-server` (not yet published), because `azure-devops-mcp` on PyPI belongs to another project. The import package and `azure-devops-mcp` command are unchanged; `azdo-mcp-server` was added as a command alias.
 - Renamed the project to `azure-devops-mcp` (package, console script, PyPI identifier, and manifest `name`) under the `Ahmed-Assem` GitHub account. Install/launch references change from `mcp-devops-onpremise` to `azure-devops-mcp`.
 
 ---

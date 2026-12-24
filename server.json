@@ -14,7 +14,7 @@
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
-      "identifier": "azure-devops-mcp",
+      "identifier": "azdo-mcp-server",
       "version": "2.1.0",
       "runtimeHint": "uvx",
       "transport": {

@@ -20,7 +20,7 @@ startCommand:
   commandFunction: |-
     (config) => ({
       command: 'uvx',
-      args: ['azure-devops-mcp@latest'],
+      args: ['--from', 'git+https://github.com/Ahmed-Assem/azure-devops-mcp', 'azure-devops-mcp'],
       env: {
         DEVOPS_API_URL: config.DEVOPS_API_URL,
         DEVOPS_USERNAME: config.DEVOPS_USERNAME,
