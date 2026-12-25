@@ -8,6 +8,7 @@ Model Context Protocol [MCP](https://modelcontextprotocol.io/) server for **on-p
 
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](https://opensource.org/licenses/apache-2.0)
 [![Version](https://img.shields.io/badge/version-1.0.0-blue)](https://github.com/Ahmed-Assem/azure-devops-mcp/blob/master/CHANGELOG.md)
+[![PyPI](https://img.shields.io/pypi/v/azdo-mcp-server)](https://pypi.org/project/azdo-mcp-server/)
 
 <div class="toc">
 
@@ -65,11 +66,11 @@ If not yet installed, see the [installation guide](https://github.com/Ahmed-Asse
 
 Click one of the buttons below to install directly in your IDE. You will be prompted for credentials.
 
-[![Install in VS Code](https://img.shields.io/badge/Install_in-VS_Code-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=azure-devops-mcp&config=%7B%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22--from%22%2C%22git%2Bhttps%3A%2F%2Fgithub.com%2FAhmed-Assem%2Fazure-devops-mcp%22%2C%22azure-devops-mcp%22%5D%2C%22env%22%3A%7B%22DEVOPS_API_URL%22%3A%22%24%7Binput%3Adevops_api_url%7D%22%2C%22DEVOPS_USERNAME%22%3A%22%24%7Binput%3Adevops_username%7D%22%2C%22DEVOPS_PASSWORD%22%3A%22%24%7Binput%3Adevops_password%7D%22%7D%2C%22inputs%22%3A%5B%7B%22id%22%3A%22devops_api_url%22%2C%22type%22%3A%22promptString%22%2C%22description%22%3A%22Azure%20DevOps%20API%20URL%20%28https%3A%2F%2Fserver%2Forg%2Fproject%29%22%7D%2C%7B%22id%22%3A%22devops_username%22%2C%22type%22%3A%22promptString%22%2C%22description%22%3A%22Username%20%28DOMAIN%5C%5Cusername%29%22%7D%2C%7B%22id%22%3A%22devops_password%22%2C%22type%22%3A%22promptString%22%2C%22description%22%3A%22Password%22%2C%22password%22%3Atrue%7D%5D%7D)
+[![Install in VS Code](https://img.shields.io/badge/Install_in-VS_Code-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=azure-devops-mcp&config=%7B%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22azdo-mcp-server%40latest%22%5D%2C%22env%22%3A%7B%22DEVOPS_API_URL%22%3A%22%24%7Binput%3Adevops_api_url%7D%22%2C%22DEVOPS_USERNAME%22%3A%22%24%7Binput%3Adevops_username%7D%22%2C%22DEVOPS_PASSWORD%22%3A%22%24%7Binput%3Adevops_password%7D%22%7D%2C%22inputs%22%3A%5B%7B%22id%22%3A%22devops_api_url%22%2C%22type%22%3A%22promptString%22%2C%22description%22%3A%22Azure%20DevOps%20API%20URL%20%28https%3A%2F%2Fserver%2Forg%2Fproject%29%22%7D%2C%7B%22id%22%3A%22devops_username%22%2C%22type%22%3A%22promptString%22%2C%22description%22%3A%22Username%20%28DOMAIN%5C%5Cusername%29%22%7D%2C%7B%22id%22%3A%22devops_password%22%2C%22type%22%3A%22promptString%22%2C%22description%22%3A%22Password%22%2C%22password%22%3Atrue%7D%5D%7D)
 
-[![Install in VS Code Insiders](https://img.shields.io/badge/Install_in-VS_Code_Insiders-24bfa5?style=flat-square&logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=azure-devops-mcp&config=%7B%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22--from%22%2C%22git%2Bhttps%3A%2F%2Fgithub.com%2FAhmed-Assem%2Fazure-devops-mcp%22%2C%22azure-devops-mcp%22%5D%2C%22env%22%3A%7B%22DEVOPS_API_URL%22%3A%22%24%7Binput%3Adevops_api_url%7D%22%2C%22DEVOPS_USERNAME%22%3A%22%24%7Binput%3Adevops_username%7D%22%2C%22DEVOPS_PASSWORD%22%3A%22%24%7Binput%3Adevops_password%7D%22%7D%2C%22inputs%22%3A%5B%7B%22id%22%3A%22devops_api_url%22%2C%22type%22%3A%22promptString%22%2C%22description%22%3A%22Azure%20DevOps%20API%20URL%20%28https%3A%2F%2Fserver%2Forg%2Fproject%29%22%7D%2C%7B%22id%22%3A%22devops_username%22%2C%22type%22%3A%22promptString%22%2C%22description%22%3A%22Username%20%28DOMAIN%5C%5Cusername%29%22%7D%2C%7B%22id%22%3A%22devops_password%22%2C%22type%22%3A%22promptString%22%2C%22description%22%3A%22Password%22%2C%22password%22%3Atrue%7D%5D%7D&quality=insiders)
+[![Install in VS Code Insiders](https://img.shields.io/badge/Install_in-VS_Code_Insiders-24bfa5?style=flat-square&logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=azure-devops-mcp&config=%7B%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22azdo-mcp-server%40latest%22%5D%2C%22env%22%3A%7B%22DEVOPS_API_URL%22%3A%22%24%7Binput%3Adevops_api_url%7D%22%2C%22DEVOPS_USERNAME%22%3A%22%24%7Binput%3Adevops_username%7D%22%2C%22DEVOPS_PASSWORD%22%3A%22%24%7Binput%3Adevops_password%7D%22%7D%2C%22inputs%22%3A%5B%7B%22id%22%3A%22devops_api_url%22%2C%22type%22%3A%22promptString%22%2C%22description%22%3A%22Azure%20DevOps%20API%20URL%20%28https%3A%2F%2Fserver%2Forg%2Fproject%29%22%7D%2C%7B%22id%22%3A%22devops_username%22%2C%22type%22%3A%22promptString%22%2C%22description%22%3A%22Username%20%28DOMAIN%5C%5Cusername%29%22%7D%2C%7B%22id%22%3A%22devops_password%22%2C%22type%22%3A%22promptString%22%2C%22description%22%3A%22Password%22%2C%22password%22%3Atrue%7D%5D%7D&quality=insiders)
 
-[![Install in Cursor](https://img.shields.io/badge/Install_in-Cursor-000000?style=flat-square&logoColor=white)](https://cursor.com/en/install-mcp?name=azure-devops-mcp&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJnaXQraHR0cHM6Ly9naXRodWIuY29tL0FobWVkLUFzc2VtL2F6dXJlLWRldm9wcy1tY3AiLCJhenVyZS1kZXZvcHMtbWNwIl0sImVudiI6e319)
+[![Install in Cursor](https://img.shields.io/badge/Install_in-Cursor-000000?style=flat-square&logoColor=white)](https://cursor.com/en/install-mcp?name=azure-devops-mcp&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJhemRvLW1jcC1zZXJ2ZXJAbGF0ZXN0Il0sImVudiI6e319)
 
 For other platforms, see [Manual Installation](https://github.com/Ahmed-Assem/azure-devops-mcp/blob/master/docs/getting-started.md#manual-installation) in the Getting Started guide.
 
@@ -115,19 +116,7 @@ See the [HTTP deployment notes](https://github.com/Ahmed-Assem/azure-devops-mcp/
 
 ## Installation
 
-> **Not yet on PyPI.** `azdo-mcp-server` has not been published. Install from GitHub for now.
->
-> Do **not** install `azure-devops-mcp` from PyPI. That name belongs to an unrelated project by another developer.
-
-Python 3.11 or later and [Git](https://git-scm.com/) are required to install from GitHub.
-
-| Method | Available now (GitHub) |
-|---|---|
-| pip | `pip install git+https://github.com/Ahmed-Assem/azure-devops-mcp` |
-| uv | `uv tool install git+https://github.com/Ahmed-Assem/azure-devops-mcp` |
-| uvx (no install) | `uvx --from git+https://github.com/Ahmed-Assem/azure-devops-mcp azure-devops-mcp` |
-
-After publication (**these do not work yet**):
+Install from [PyPI](https://pypi.org/project/azdo-mcp-server/):
 
 | Method | Command |
 |---|---|
@@ -135,7 +124,24 @@ After publication (**these do not work yet**):
 | uv | `uv tool install azdo-mcp-server` |
 | uvx (no install) | `uvx azdo-mcp-server` |
 
+Python 3.11 or later is required.
+
+> Do **not** install `azure-devops-mcp` from PyPI. That name belongs to an unrelated project by another developer.
+
 The distribution is `azdo-mcp-server`, the import package is `mcp_devops`, and the command is `azure-devops-mcp` (alias: `azdo-mcp-server`).
+
+<details>
+<summary>Install from source (GitHub)</summary>
+
+Requires [Git](https://git-scm.com/).
+
+| Method | Command |
+|---|---|
+| pip | `pip install git+https://github.com/Ahmed-Assem/azure-devops-mcp` |
+| uv | `uv tool install git+https://github.com/Ahmed-Assem/azure-devops-mcp` |
+| uvx (no install) | `uvx --from git+https://github.com/Ahmed-Assem/azure-devops-mcp azure-devops-mcp` |
+
+</details>
 
 ---
 
@@ -223,7 +229,7 @@ Configure exactly one of `DEVOPS_TOKEN`, `DEVOPS_PAT`, or `DEVOPS_USERNAME` + `D
   "mcpServers": {
     "azure-devops-mcp": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/Ahmed-Assem/azure-devops-mcp", "azure-devops-mcp"],
+      "args": ["azdo-mcp-server@latest"],
       "env": {
         "DEVOPS_API_URL": "https://your-devops-server/your-organization/your-project",
         "DEVOPS_AUTH_METHOD": "basic",
@@ -242,7 +248,7 @@ Configure exactly one of `DEVOPS_TOKEN`, `DEVOPS_PAT`, or `DEVOPS_USERNAME` + `D
   "mcpServers": {
     "azure-devops-mcp": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/Ahmed-Assem/azure-devops-mcp", "azure-devops-mcp"],
+      "args": ["azdo-mcp-server@latest"],
       "env": {
         "DEVOPS_API_URL": "https://your-devops-server/your-organization/your-project",
         "DEVOPS_AUTH_METHOD": "ntlm",
@@ -261,7 +267,7 @@ Configure exactly one of `DEVOPS_TOKEN`, `DEVOPS_PAT`, or `DEVOPS_USERNAME` + `D
   "mcpServers": {
     "azure-devops-mcp": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/Ahmed-Assem/azure-devops-mcp", "azure-devops-mcp"],
+      "args": ["azdo-mcp-server@latest"],
       "env": {
         "DEVOPS_API_URL": "https://your-devops-server/your-organization/your-project",
         "DEVOPS_PAT": "your-personal-access-token"
@@ -278,7 +284,7 @@ Configure exactly one of `DEVOPS_TOKEN`, `DEVOPS_PAT`, or `DEVOPS_USERNAME` + `D
   "mcpServers": {
     "azure-devops-mcp": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/Ahmed-Assem/azure-devops-mcp", "azure-devops-mcp"],
+      "args": ["azdo-mcp-server@latest"],
       "env": {
         "DEVOPS_API_URL": "https://your-devops-server/your-organization/your-project",
         "DEVOPS_TOKEN": "your-oauth-access-token"
@@ -294,7 +300,7 @@ If you used a permanent install, replace:
 
 ```json
 "command": "uvx",
-"args": ["--from", "git+https://github.com/Ahmed-Assem/azure-devops-mcp", "azure-devops-mcp"]
+"args": ["azdo-mcp-server@latest"]
 ```
 
 with:
@@ -309,9 +315,11 @@ and remove the `args` line.
 
 ## Updating
 
-The examples run the server from GitHub with `uvx`. To refresh the cached copy, run `uvx --refresh --from git+https://github.com/Ahmed-Assem/azure-devops-mcp azure-devops-mcp --version`.
+When using `uvx azdo-mcp-server@latest`, `uvx` fetches the latest PyPI release on each run.
 
-For permanent installs and release notes, see [Updating](https://github.com/Ahmed-Assem/azure-devops-mcp/blob/master/docs/getting-started.md#updating) in the Getting Started guide.
+For permanent installs, update with `pip install --upgrade azdo-mcp-server` or `uv tool upgrade azdo-mcp-server`. If you installed from source, run `uvx --refresh --from git+https://github.com/Ahmed-Assem/azure-devops-mcp azure-devops-mcp --version`.
+
+For release notes, see [Updating](https://github.com/Ahmed-Assem/azure-devops-mcp/blob/master/docs/getting-started.md#updating) in the Getting Started guide.
 
 ---
 
