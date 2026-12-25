@@ -1,9 +1,9 @@
 [project]
 name = "azdo-mcp-server"
-version = "2.1.0"
+version = "1.0.0"
 description = "MCP server for on-premises Azure DevOps — browse repositories, pull requests, work items, and wikis."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Ahmed Asem" }]
@@ -12,15 +12,15 @@ classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Software Development :: Version Control",
 ]
 dependencies = [
-    "fastmcp>=2.0.0,<3.0.0",
+    "fastmcp>=4.2.11,<5",
     "python-dotenv>=1.0.0",
     "requests>=2.31.0",
     "requests-ntlm>=1.1.0",
@@ -48,7 +48,7 @@ include = ["/src", "/tests", "/README.md", "/LICENSE", "/CHANGELOG.md"]
 
 [tool.black]
 line-length = 88
-target-version = ['py310']
+target-version = ['py311']
 skip-string-normalization = false
 
 [tool.isort]
@@ -62,7 +62,7 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 120
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "C", "N", "R", "S"]

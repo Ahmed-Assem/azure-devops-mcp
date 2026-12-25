@@ -14,11 +14,6 @@ from mcp_devops.tools.test_tools import (
     list_test_runs,
 )
 
-list_test_runs = list_test_runs.fn
-get_test_run = get_test_run.fn
-list_test_results = list_test_results.fn
-list_test_attachments = list_test_attachments.fn
-get_test_attachment = get_test_attachment.fn
 
 BASE_URL = "https://devops.example.com/org/project"
 TEST_BASE = f"{BASE_URL}/_apis/test"

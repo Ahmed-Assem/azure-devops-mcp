@@ -6,12 +6,12 @@ This guide provides everything you need to install and start using Azure DevOps 
 
 Before you begin, make sure the following are ready:
 
-- [ ] Python 3.10 or later installed
+- [ ] Python 3.11 or later installed
 - [ ] uv installed
 - [ ] Your on-prem Azure DevOps Server project URL (format: `https://<server>/<organization>/<project>`)
 - [ ] Credentials for one of the supported [authentication methods](#authentication)
 
-### Python 3.10 or later
+### Python 3.11 or later
 
 First, check whether Python is already installed. Open a Command Prompt (`cmd`) or PowerShell and enter:
 
@@ -25,7 +25,7 @@ or the short form:
 python -V
 ```
 
-Both commands display the installed Python version. If Python 3.10 or later is shown, you can skip the installation below.
+Both commands display the installed Python version. If Python 3.11 or later is shown, you can skip the installation below. FastMCP 4.2 requires Python 3.11 or later.
 
 If Python is not installed or the version is too old, download it from [python.org](https://www.python.org/downloads/).
 
@@ -338,7 +338,9 @@ This server supports two connection interfaces:
 | Interface | When to use it | Recommended for end users | How it is configured |
 |---|---|---|---|
 | `stdio` | Normal IDE or MCP client integration. The client starts the server process itself. | Yes | Configure `command`, `args`, and `env` |
-| `streamable-http` / `http` | Local development, debugging, or manual testing when you want the server listening on a fixed host and port. | Usually no | Start the server separately, then configure the client with a URL |
+| `http` / `streamable-http` | Local development, debugging, or manual testing when you want the server listening on a fixed host and port. | Usually no | Start the server separately, then configure the client with a URL |
+
+Both `http` and `streamable-http` are accepted CLI values and are normalized to FastMCP's `http` transport. The default endpoint path is `/mcp`; use `--path` to change it.
 
 For most users, use `stdio`. It is the default MCP deployment model and avoids managing a separate background server process.
 
@@ -475,6 +477,19 @@ Client configuration:
   }
 }
 ```
+
+#### HTTP deployment notes
+
+- **Transport names:** `--transport http` and `--transport streamable-http` are both accepted and normalized to FastMCP's `http` transport. The default endpoint path is `/mcp`; use `--path` to change it.
+- **Host/Origin protection:** When the server binds to loopback (`127.0.0.1`, `localhost`, or `::1`), FastMCP 4 enables Host/Origin protection by default. Requests whose `Host` header names another host are rejected with HTTP 421, and browser requests from another `Origin` are rejected with HTTP 403. For non-loopback binds (for example `--host 0.0.0.0`), FastMCP leaves this guard off by default; set `FASTMCP_HTTP_HOST_ORIGIN_PROTECTION=true` together with allowed hosts/origins when the endpoint can be reached from browsers.
+- **Reverse proxy or tunnel:** If a proxy forwards a public hostname to a loopback-bound server, explicitly allow it with the repeatable `--allowed-host` and `--allowed-origin` options:
+
+  ```powershell
+  uv run --directory <project-dir> azure-devops-mcp --transport http --host 127.0.0.1 --port 8000 --allowed-host mcp.example.com --allowed-origin https://app.example.com
+  ```
+
+  You can also set FastMCP's `FASTMCP_HTTP_ALLOWED_HOSTS` and `FASTMCP_HTTP_ALLOWED_ORIGINS` environment variables (JSON arrays, for example `["mcp.example.com"]`). Do not disable Host/Origin protection unless the proxy enforces equivalent checks.
+- **Request body limit:** Streamable HTTP request bodies are limited to 4 MiB by default; larger requests receive HTTP 413. Use `stdio` for larger payloads, or serve an ASGI app with a higher `max_request_body_size` if you need larger HTTP tool arguments.
 
 ### Rules to choose the correct configuration
 

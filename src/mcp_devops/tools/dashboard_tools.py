@@ -864,7 +864,8 @@ def create_dashboard_graph(
     column_span: Annotated[int, "Graph width in dashboard grid columns."] = 4,
     chart_type: Annotated[
         str,
-        "Chart type understood by the Chart for Work Items widget: 'bar', 'column', 'pie', 'pivot', 'stackbar', or 'trend'.",
+        "Chart type understood by the Chart for Work Items widget: "
+        "'bar', 'column', 'pie', 'pivot', 'stackbar', or 'trend'.",
     ] = "bar",
     group_by: Annotated[
         str, "Field reference name used to group results, for example 'System.State'."
@@ -887,7 +888,7 @@ def create_dashboard_graph(
         aggregation=aggregation,
         series_by=series_by,
     )
-    return add_dashboard_widget.fn(
+    return add_dashboard_widget(
         dashboard_id,
         contribution_id,
         name or query_name,
@@ -1033,7 +1034,7 @@ def add_query_graph(
     # Validate before creating the query so an invalid widget type doesn't leave a stray query.
     _validate_widget_type(contribution_id)
 
-    query = create_shared_query.fn(query_name, wiql)
+    query = create_shared_query(query_name, wiql)
     query_id = query.get("id")
     if not query_id:
         raise ValueError(
@@ -1048,7 +1049,7 @@ def add_query_graph(
         group_by=group_by,
         series_by=series_by,
     )
-    widget = add_dashboard_widget.fn(
+    widget = add_dashboard_widget(
         dashboard_id=dashboard_id,
         contribution_id=contribution_id,
         name=graph_name or query.get("name", query_name),

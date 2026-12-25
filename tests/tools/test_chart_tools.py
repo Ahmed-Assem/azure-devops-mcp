@@ -13,9 +13,6 @@ from mcp_devops.tools.chart_tools import (
     get_iterations_chart_image,
 )
 
-get_board_chart_image = get_board_chart_image.fn
-get_iteration_chart_image = get_iteration_chart_image.fn
-get_iterations_chart_image = get_iterations_chart_image.fn
 
 PNG_BYTES = b"\x89PNG\r\n\x1a\n"
 

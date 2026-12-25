@@ -4,5 +4,5 @@ ruff
 requests==2.31.0
 requests-ntlm==1.1.0
 python-dotenv>=1.1.0
-fastmcp<3.0.0
+fastmcp>=4.2.11,<5
 pycryptodome

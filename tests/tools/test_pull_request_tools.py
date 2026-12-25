@@ -40,21 +40,6 @@ from tests.mocks.pull_requests import (
     WORK_ITEMS_LIST_RESPONSE,
 )
 
-# @mcp.tool() wraps functions as FunctionTool. Use .fn to reach the callable.
-get_pull_request = get_pull_request.fn
-list_pull_request_threads = list_pull_request_threads.fn
-list_pull_request_thread_comments = list_pull_request_thread_comments.fn
-create_pull_request_comment = create_pull_request_comment.fn
-reply_pull_request_comment = reply_pull_request_comment.fn
-update_pull_request_thread = update_pull_request_thread.fn
-update_pull_request_comment = update_pull_request_comment.fn
-delete_pull_request_comment = delete_pull_request_comment.fn
-write_pull_request = write_pull_request.fn
-list_pull_requests = list_pull_requests.fn
-list_pull_request_reviewers = list_pull_request_reviewers.fn
-list_pull_request_statuses = list_pull_request_statuses.fn
-get_pull_request_changes = get_pull_request_changes.fn
-link_work_item_to_pull_request = link_work_item_to_pull_request.fn
 
 BASE_URL = "https://devops.example.com/org/project"
 REPO = "MyRepo"

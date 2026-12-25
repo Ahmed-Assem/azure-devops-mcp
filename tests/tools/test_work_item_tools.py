@@ -57,22 +57,6 @@ from tests.mocks.work_items import (
     WORK_ITEM_WITH_RELATIONS_RESPONSE,
 )
 
-# Unwrap @mcp.tool() FunctionTool wrappers
-get_work_item = get_work_item.fn
-get_work_item_attachment = get_work_item_attachment.fn
-get_work_item_relations = get_work_item_relations.fn
-get_work_item_history = get_work_item_history.fn
-get_work_item_type = get_work_item_type.fn
-create_work_item = create_work_item.fn
-update_work_item = update_work_item.fn
-delete_work_item = delete_work_item.fn
-undelete_work_item = undelete_work_item.fn
-update_work_item_link = update_work_item_link.fn
-update_work_item_artifact_link = update_work_item_artifact_link.fn
-list_work_item_comments = list_work_item_comments.fn
-add_work_item_comment = add_work_item_comment.fn
-update_work_item_comment = update_work_item_comment.fn
-delete_work_item_comment = delete_work_item_comment.fn
 
 BASE_URL = "https://devops.example.com/org/project"
 WIT_BASE = f"{BASE_URL}/_apis/wit"
@@ -526,7 +510,6 @@ class TestGetWorkItemType:
 
 
 from mcp_devops.tools.work_item_tools import query_work_items_by_wiql
-query_work_items_by_wiql = query_work_items_by_wiql.fn
 
 
 class TestQueryWorkItemsByWiql:

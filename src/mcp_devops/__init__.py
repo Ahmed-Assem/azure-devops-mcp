@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import os
 
-__version__ = "2.1.0"
+__version__ = "1.0.0"
 
 from mcp_devops.shared import mcp, validate_configuration
 import mcp_devops.tools  # noqa: F401 - registers all tool decorators
@@ -34,7 +34,26 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--path",
         default=os.getenv("MCP_PATH"),
-        help="Optional HTTP mount path when supported by FastMCP.",
+        help="HTTP endpoint path for the HTTP transport. Defaults to /mcp.",
+    )
+    parser.add_argument(
+        "--allowed-host",
+        action="append",
+        dest="allowed_hosts",
+        default=None,
+        metavar="HOST",
+        help=(
+            "Additional Host header allowed by the HTTP Host/Origin guard. "
+            "Needed when a reverse proxy forwards a public hostname to a loopback-bound server. Repeatable."
+        ),
+    )
+    parser.add_argument(
+        "--allowed-origin",
+        action="append",
+        dest="allowed_origins",
+        default=None,
+        metavar="ORIGIN",
+        help="Additional browser Origin allowed by the HTTP Host/Origin guard. Repeatable.",
     )
     return parser
 
@@ -49,13 +68,17 @@ def main() -> None:
 
     validate_configuration()
 
-    transport = "streamable-http" if args.transport == "http" else args.transport
+    transport = "http" if args.transport in {"http", "streamable-http"} else args.transport
     run_kwargs: dict[str, object] = {"transport": transport}
-    if transport == "streamable-http":
+    if transport == "http":
         run_kwargs["host"] = args.host
         run_kwargs["port"] = args.port
         if args.path:
             run_kwargs["path"] = args.path
+        if args.allowed_hosts:
+            run_kwargs["allowed_hosts"] = args.allowed_hosts
+        if args.allowed_origins:
+            run_kwargs["allowed_origins"] = args.allowed_origins
 
     mcp.run(**run_kwargs)
 

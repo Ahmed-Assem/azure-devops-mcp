@@ -9,9 +9,9 @@ from fastmcp.exceptions import ToolError
 from mcp_devops.tools import search_tools
 
 
-code_search = search_tools.code_search.fn
-work_item_search = search_tools.work_item_search.fn
-wiki_search = search_tools.wiki_search.fn
+code_search = search_tools.code_search
+work_item_search = search_tools.work_item_search
+wiki_search = search_tools.wiki_search
 
 BASE_URL = "https://devops.example.com/org/project"
 TEST_ASSIGNEE = "Example User"

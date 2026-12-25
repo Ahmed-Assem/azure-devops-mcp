@@ -3,7 +3,7 @@
   "name": "io.github.Ahmed-Assem/azure-devops-mcp",
   "title": "Azure DevOps MCP",
   "description": "MCP server for on-premises Azure DevOps Server and TFS: repos, pull requests, work items, and wiki.",
-  "version": "2.1.0",
+  "version": "1.0.0",
   "license": "Apache-2.0",
   "websiteUrl": "https://ahmed-assem.github.io/azure-devops-mcp",
   "repository": {
@@ -15,7 +15,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "azdo-mcp-server",
-      "version": "2.1.0",
+      "version": "1.0.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

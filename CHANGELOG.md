@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-25
+
+First official public release. Previous versions, including 2.1.0, were published only on TestPyPI.
+
+### Breaking Changes
+- Python 3.11 or later is now required; Python 3.10 is no longer supported.
+- All MCP tool input schemas now set `additionalProperties: false`, so calls with unknown arguments are rejected during validation.
+- `devops_pull_request_create_comment`: the optional `file_path` and `line_number` parameters no longer advertise `"default": null`; omit them instead of sending explicit `null` values.
+- `devops_pull_request_delete_comment` and `devops_wiki_page_delete` no longer expose the non-standard `returnType: "void"` annotation.
+- HTTP transport: Host/Origin protection is enabled by default for loopback-bound servers (requests with another `Host` are rejected with HTTP 421; another browser `Origin` with HTTP 403). Configure `--allowed-host` / `--allowed-origin` or `FASTMCP_HTTP_ALLOWED_HOSTS` / `FASTMCP_HTTP_ALLOWED_ORIGINS` behind a reverse proxy or tunnel.
+- Streamable HTTP request bodies are limited to 4 MiB by default; larger requests receive HTTP 413.
+- `--transport http` and `--transport streamable-http` are both accepted and normalized to FastMCP's `http` transport.
+
 ### Added
 - Dashboard tools to create and delete project/team dashboards, inspect installed widget types, add any installed widget, and create a shared WIQL query with a graph widget.
 - Separate shared-query and graph-widget create, update, and delete tools.
@@ -23,12 +36,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Build and pipeline tools (new `build_tools.py`): `devops_build_definitions_list`, `devops_build_queue`, `devops_build_get`, `devops_build_list`, `devops_build_logs_list`, `devops_build_log_get`, `devops_build_artifacts_list`, `devops_build_cancel`, `devops_pipeline_runs_list`, and `devops_pipeline_run_get`.
 - Test tools (new `test_tools.py`, using the on-prem `_apis/test` service): `devops_test_runs_list`, `devops_test_run_get`, `devops_test_results_list` (with `failed_only`), `devops_test_attachments_list`, and `devops_test_attachment_get`.
 - HTTP helpers now raise for non-success API responses instead of returning error payloads as successful tool results.
+- Protocol-level integration tests covering STDIO, Streamable HTTP, custom paths, Host/Origin protection, and PAT/NTLM/OAuth authentication.
 
 ### Fixed
 - Widget updates and replaces no longer send the individual widget `eTag` as an `If-Match` header, which Azure DevOps compared against the dashboard widget-list version and rejected with `409 Conflict`. Single-widget endpoints now version through the `eTag` body field while preserving the dashboard-level `eTag`.
 - Bulk widget update/replace now send the dashboard widget-list version in the `eTag` request header (fetched automatically from the widgets GET when not supplied), fixing `400 Bad Request` responses.
 
 ### Changed
+- Migrated from FastMCP 2.14.7 to FastMCP 4.2.11 (MCP SDK 2.x).
+- HTTP deployment: added repeatable `--allowed-host` and `--allowed-origin` options for reverse-proxy/tunnel deployments; Host/Origin protection and the 4 MiB request limit are documented in the Getting Started guide.
+- Runtime dependencies no longer include `authlib`, `fakeredis`, `redis`, `pydocket`, `burner-redis`, or `diskcache`; `cryptography` remains installed through `requests-ntlm` (and MCP's `pyjwt[crypto]`).
+- Removed `FunctionTool` `.fn` unwrapping from tests and internal tool calls; FastMCP 4 tool decorators return the original function.
 - The PyPI distribution name is now `azdo-mcp-server` (not yet published), because `azure-devops-mcp` on PyPI belongs to another project. The import package and `azure-devops-mcp` command are unchanged; `azdo-mcp-server` was added as a command alias.
 - Renamed the project to `azure-devops-mcp` (package, console script, PyPI identifier, and manifest `name`) under the `Ahmed-Assem` GitHub account. Install/launch references change from `mcp-devops-onpremise` to `azure-devops-mcp`.
 
@@ -88,7 +106,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.0.0] - 2026-06-15
+## [1.0.0-testpy] - 2026-06-15
+
+TestPyPI-only release; superseded by the first official public `1.0.0` release.
 
 ### Added
 - `devops_work_item_query_by_wiql`: execute a WIQL (Work Item Query Language) query and return matching work items, with automatic field resolution and batched item lookup (up to 200 results)
@@ -141,13 +161,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - NTLM, PAT, and OAuth Bearer token authentication
 - GitHub Actions CI and PyPI publish workflows
 
-[Unreleased]: https://github.com/Ahmed-Assem/azure-devops-mcp/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/Ahmed-Assem/azure-devops-mcp/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Ahmed-Assem/azure-devops-mcp/compare/v2.1.0...v1.0.0
 [2.1.0]: https://github.com/Ahmed-Assem/azure-devops-mcp/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/Ahmed-Assem/azure-devops-mcp/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/Ahmed-Assem/azure-devops-mcp/compare/v1.1.1...v2.0.0
 [1.1.1]: https://github.com/Ahmed-Assem/azure-devops-mcp/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/Ahmed-Assem/azure-devops-mcp/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/Ahmed-Assem/azure-devops-mcp/compare/v0.3.0...v1.0.0
+[1.0.0-testpy]: https://github.com/Ahmed-Assem/azure-devops-mcp/compare/v0.3.0...v1.0.0
 [0.3.0]: https://github.com/Ahmed-Assem/azure-devops-mcp/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Ahmed-Assem/azure-devops-mcp/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Ahmed-Assem/azure-devops-mcp/releases/tag/v0.1.0

@@ -33,29 +33,6 @@ from mcp_devops.tools.dashboard_tools import (
     update_shared_query,
 )
 
-create_dashboard = create_dashboard.fn
-delete_dashboard = delete_dashboard.fn
-add_query_graph = add_query_graph.fn
-add_dashboard_widget = add_dashboard_widget.fn
-list_dashboard_widget_types = list_dashboard_widget_types.fn
-create_shared_query = create_shared_query.fn
-update_shared_query = update_shared_query.fn
-delete_shared_query = delete_shared_query.fn
-create_dashboard_graph = create_dashboard_graph.fn
-update_dashboard_graph = update_dashboard_graph.fn
-delete_dashboard_graph = delete_dashboard_graph.fn
-get_dashboard = get_dashboard.fn
-list_dashboards = list_dashboards.fn
-update_dashboard = update_dashboard.fn
-replace_dashboards = replace_dashboards.fn
-get_dashboard_widget_type = get_dashboard_widget_type.fn
-list_dashboard_widgets = list_dashboard_widgets.fn
-get_dashboard_widget = get_dashboard_widget.fn
-update_dashboard_widget = update_dashboard_widget.fn
-replace_dashboard_widget = replace_dashboard_widget.fn
-delete_dashboard_widget = delete_dashboard_widget.fn
-update_dashboard_widgets = update_dashboard_widgets.fn
-replace_dashboard_widgets = replace_dashboard_widgets.fn
 
 DASHBOARD_ID = "f3b1c17c-42e1-40ee-91b5-6c575dc4cc2a"
 

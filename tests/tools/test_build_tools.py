@@ -19,16 +19,6 @@ from mcp_devops.tools.build_tools import (
     queue_build,
 )
 
-list_build_definitions = list_build_definitions.fn
-queue_build = queue_build.fn
-get_build = get_build.fn
-list_builds = list_builds.fn
-list_build_logs = list_build_logs.fn
-get_build_log = get_build_log.fn
-list_build_artifacts = list_build_artifacts.fn
-cancel_build = cancel_build.fn
-list_pipeline_runs = list_pipeline_runs.fn
-get_pipeline_run = get_pipeline_run.fn
 
 BASE_URL = "https://devops.example.com/org/project"
 BUILD_BASE = f"{BASE_URL}/_apis/build"

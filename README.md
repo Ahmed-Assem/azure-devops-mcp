@@ -6,7 +6,8 @@ Model Context Protocol [MCP](https://modelcontextprotocol.io/) server for **on-p
 
 <!-- mcp-name: io.github.Ahmed-Assem/azure-devops-mcp -->
 
-[![License: MIT](https://img.shields.io/badge/license-Apache%20License%202.0-blue)](https://opensource.org/licenses/apache-2.0)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](https://opensource.org/licenses/apache-2.0)
+[![Version](https://img.shields.io/badge/version-1.0.0-blue)](https://github.com/Ahmed-Assem/azure-devops-mcp/blob/master/CHANGELOG.md)
 
 <div class="toc">
 
@@ -56,7 +57,7 @@ This MCP server is designed for enterprise and on-premises Azure DevOps environm
 
 ### Prerequisites
 
-[Python 3.10+](https://github.com/Ahmed-Assem/azure-devops-mcp/blob/master/docs/getting-started.md#prerequisites) and [uv](https://github.com/Ahmed-Assem/azure-devops-mcp/blob/master/docs/getting-started.md#uv) are required.
+[Python 3.11+](https://github.com/Ahmed-Assem/azure-devops-mcp/blob/master/docs/getting-started.md#prerequisites) and [uv](https://github.com/Ahmed-Assem/azure-devops-mcp/blob/master/docs/getting-started.md#uv) are required.
 
 If not yet installed, see the [installation guide](https://github.com/Ahmed-Assem/azure-devops-mcp/blob/master/docs/getting-started.md#prerequisites).
 
@@ -94,6 +95,22 @@ For example:
 https://devops.example.com/DefaultCollection/MyProject
 ```
 
+### HTTP transport and security
+
+The HTTP transport accepts both `--transport http` and `--transport streamable-http` and normalizes them to FastMCP's `http` transport. The default endpoint path is `/mcp`; use `--path` to change it.
+
+When the server binds to loopback (`127.0.0.1`, `localhost`, or `::1`), FastMCP 4's Host/Origin protection is enabled by default and rejects requests carrying a different `Host` or `Origin`. If you run the server behind a reverse proxy or tunnel, explicitly allow the public values with the repeatable `--allowed-host` and `--allowed-origin` options (or FastMCP's `FASTMCP_HTTP_ALLOWED_HOSTS` and `FASTMCP_HTTP_ALLOWED_ORIGINS` environment variables):
+
+```powershell
+azure-devops-mcp --transport http --host 127.0.0.1 --port 8000 --allowed-host mcp.example.com --allowed-origin https://app.example.com
+```
+
+Do not disable Host/Origin protection unless your proxy enforces equivalent checks.
+
+Streamable HTTP request bodies are limited to 4 MiB by default; larger requests receive HTTP 413. Use STDIO for larger payloads if needed.
+
+See the [HTTP deployment notes](https://github.com/Ahmed-Assem/azure-devops-mcp/blob/master/docs/getting-started.md#http-deployment-notes) for client configuration.
+
 ---
 
 ## Installation
@@ -102,7 +119,7 @@ https://devops.example.com/DefaultCollection/MyProject
 >
 > Do **not** install `azure-devops-mcp` from PyPI. That name belongs to an unrelated project by another developer.
 
-Installing from GitHub requires [Git](https://git-scm.com/).
+Python 3.11 or later and [Git](https://git-scm.com/) are required to install from GitHub.
 
 | Method | Available now (GitHub) |
 |---|---|

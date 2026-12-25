@@ -33,11 +33,6 @@ from tests.mocks.wiki import (
     WIKI_PUT_RESPONSE,
 )
 
-# @mcp.tool() wraps functions as FunctionTool — use .fn to call them directly.
-get_wiki_page = get_wiki_page.fn
-create_wiki_page = create_wiki_page.fn
-update_wiki_page = update_wiki_page.fn
-delete_wiki_page = delete_wiki_page.fn
 
 # ---------------------------------------------------------------------------
 # Shared constants

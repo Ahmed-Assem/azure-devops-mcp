@@ -32,21 +32,6 @@ from mcp_devops.tools.repository_tools import (
 )
 from tests.mocks.repositories import REPOSITORIES_ERROR_RESPONSE, REPOSITORIES_RESPONSE
 
-# @mcp.tool() wraps functions as FunctionTool (Pydantic model).
-# Access .fn to reach the plain Python callable.
-get_repositories = get_repositories.fn
-get_repository = get_repository.fn
-get_commit_changes = get_commit_changes.fn
-compare_commits = compare_commits.fn
-get_item_content = get_item_content.fn
-get_item_content_diff = get_item_content_diff.fn
-list_branches = list_branches.fn
-get_branch = get_branch.fn
-create_branch = create_branch.fn
-get_repository_tree = get_repository_tree.fn
-list_commits = list_commits.fn
-get_commit = get_commit.fn
-compare_branches = compare_branches.fn
 
 BASE_URL = "https://devops.example.com/org/project"
 REPOS_URL = f"{BASE_URL}/_apis/git/repositories"
